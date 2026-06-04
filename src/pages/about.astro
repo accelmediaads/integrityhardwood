@@ -1,0 +1,126 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import CTASection from '../components/CTASection.astro';
+---
+
+<PageLayout
+  title="About Integrity Hardwood — Meet John Sandford"
+  description="Meet John Sandford, the owner and craftsman behind Integrity Hardwood LLC. Family-owned, North Idaho based, and committed to treating every home with true integrity."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'About' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/about-hero.jpg');">
+    <div class="container">
+      <span class="tag">Our Story</span>
+      <h1>Built on<br><em>Integrity</em></h1>
+      <p>A North Idaho family business led by master craftsman John Sandford and a hand-picked team — building floors meant to last generations.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="about-grid">
+        <div class="about-image reveal">
+          <!-- [PLACEHOLDER: John Sandford portrait / action shot] -->
+          <div class="image-placeholder">
+            <img src="/images/about-john.jpg" alt="John Sandford, founder of Integrity Hardwood LLC, on a job site in North Idaho" loading="lazy" style="width:100%; height:100%; object-fit:cover;" />
+          </div>
+        </div>
+        <div class="about-content reveal">
+          <span class="tag">Meet John Sandford</span>
+          <h2>The Craftsman Behind<br>Every <em>Floor</em></h2>
+
+          <p>John Sandford is a Coeur d'Alene native who has been crafting custom hardwood floors since 2012. He's an expert at taking raw wood and creating something truly beautiful and unique — and as founder and lead craftsman of Integrity Hardwood, he sets the standard on every project from the first board to the final coat.</p>
+
+          <p>John leads the team and personally inspects every job. His hand-picked crew works alongside him so quality stays consistent as we take on more work — and so every home gets John's full attention on the details that matter most.</p>
+
+          <p>Integrity Hardwood is a member of the National Wood Flooring Association (NWFA) and is fully licensed and insured in Idaho (RCE-34092). We adhere to NWFA standards on every job. No shortcuts.</p>
+
+          <div class="about-highlights">
+            <div class="highlight">
+              <strong>Master Craftsman-Led</strong>
+              <span>John sets the standard and personally inspects every project</span>
+            </div>
+            <div class="highlight">
+              <strong>North Idaho Native</strong>
+              <span>Coeur d'Alene roots — we know this region's homes and climate</span>
+            </div>
+            <div class="highlight">
+              <strong>NWFA Member</strong>
+              <span>Adhere to National Wood Flooring Association standards — no corners cut</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/sustainability-background.jpg');">
+    <div class="container" style="max-width: 800px; text-align: center;">
+      <div class="reveal">
+        <span class="tag">Sustainability</span>
+        <h2>Floors That Last<br><em>Centuries</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin: 1.5rem auto 0;">Solid wood flooring has been in existence for hundreds of years and remains one of the rare flooring options that will almost never be tossed into a landfill. When you refinish hardwood, you're not replacing — you're renewing. It's better for your home, better for the environment, and a floor that can be passed down through generations.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section has-bg-image" style="background-image: url('/images/integrity-background.jpg');">
+    <div class="container" style="max-width: 800px; text-align: center;">
+      <div class="reveal">
+        <span class="tag">Our Promise</span>
+        <h2>True <em>Integrity</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin: 1.5rem auto 0;">We only use high-quality finish systems that protect your investment for years to come — Arboritec Avenue, Procoat H2Oil HD, Loba Impact Oil, Odie's Oil, Loba Invisible Protect. Above all else, we treat you and your home with true Integrity. That's not just our company name — it's the standard we hold ourselves to on every single project.</p>
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  .image-placeholder {
+    aspect-ratio: 3/4;
+    overflow: hidden;
+  }
+  .about-content p {
+    font-weight: 300;
+    line-height: 1.8;
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 1.5rem;
+  }
+  .about-content .tag { margin-bottom: 1rem; display: block; }
+  .about-content h2 { margin-bottom: 2rem; }
+  .about-highlights {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(245,240,232,0.08);
+  }
+  .highlight strong {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--color-gold);
+    margin-bottom: 0.25rem;
+  }
+  .highlight span {
+    font-size: 0.85rem;
+    font-weight: 300;
+    color: rgba(245,240,232,0.5);
+  }
+  @media (max-width: 768px) {
+    .about-grid { grid-template-columns: 1fr; gap: 3rem; }
+  }
+</style>

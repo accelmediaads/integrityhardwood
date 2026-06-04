@@ -1,0 +1,66 @@
+---
+interface Props {
+  tag?: string;
+  heading?: string;
+  text?: string;
+  buttonText?: string;
+  buttonHref?: string;
+  bgImage?: string;
+}
+
+const {
+  tag = 'Free In-Home Estimate',
+  heading = 'Your Floors Deserve<br>a Second Life',
+  text = "Whether it's a century-old farmhouse or a modern craftsman, we'll assess your floors and show you exactly what's possible. Serving Coeur d'Alene, Hayden, Post Falls, and the greater North Idaho region.",
+  buttonText = 'Get Your Free Estimate',
+  buttonHref = '/contact/',
+  bgImage = '/images/cta-background.jpg',
+} = Astro.props;
+---
+
+<section class="cta-section has-bg-image" style={`background-image: url('${bgImage}');`}>
+  <div class="cta-content reveal">
+    <div class="tag">{tag}</div>
+    <h2 set:html={heading} />
+    <p>{text}</p>
+    <a href={buttonHref} class="btn btn--primary">
+      {buttonText}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </a>
+  </div>
+</section>
+
+<style>
+  .cta-section {
+    position: relative;
+    padding: 8rem 2rem;
+    text-align: center;
+    background: var(--color-deep);
+    overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(196,162,101,0.06) 0%, transparent 50%);
+  }
+  .cta-content {
+    position: relative;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .cta-section h2 {
+    margin-bottom: 1.5rem;
+  }
+  .cta-section p {
+    font-weight: 300;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.65);
+    margin: 0 auto 2.5rem;
+    max-width: 550px;
+  }
+  @media (max-width: 768px) {
+    .cta-section { padding: 5rem 1.5rem; }
+  }
+</style>

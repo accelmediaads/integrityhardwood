@@ -1,0 +1,274 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+
+const serviceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Hardwood Floor Refinishing",
+  "provider": { "@type": "HomeAndConstructionBusiness", "name": "Integrity Hardwood LLC" },
+  "areaServed": ["Coeur d'Alene, ID", "Hayden, ID", "Post Falls, ID", "Rathdrum, ID"],
+  "description": "Professional hardwood floor refinishing and restoration services in North Idaho. Sanding, staining, and sealing by expert craftsman John Sandford."
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "How long does hardwood floor refinishing take?", "acceptedAnswer": { "@type": "Answer", "text": "Most refinishing projects take 3-5 days depending on the square footage, number of coats, and stain complexity. We'll provide an accurate timeline during your free estimate." }},
+    { "@type": "Question", "name": "Can you match my existing stain color?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. John specializes in custom stain matching and has extensive experience blending new and existing floors seamlessly." }},
+    { "@type": "Question", "name": "Do I need to move out during refinishing?", "acceptedAnswer": { "@type": "Answer", "text": "It's recommended but not always required. Oil-based finishes require more ventilation time. We'll advise you based on the specific products used for your project." }},
+    { "@type": "Question", "name": "How dusty is the refinishing process?", "acceptedAnswer": { "@type": "Answer", "text": "We use professional dust containment systems to minimize airborne dust. While some dust is unavoidable, we take extensive precautions to keep your home clean." }},
+  ]
+};
+
+const faqs = [
+  { q: 'How long does hardwood floor refinishing take?', a: 'Most refinishing projects take 3-5 days depending on the square footage, number of coats, and stain complexity. We\'ll provide an accurate timeline during your free estimate.' },
+  { q: 'Can you match my existing stain color?', a: 'Yes. John specializes in custom stain matching and has extensive experience blending new and existing floors seamlessly.' },
+  { q: 'Do I need to move out during refinishing?', a: 'It\'s recommended but not always required. Oil-based finishes require more ventilation time. We\'ll advise you based on the specific products used for your project.' },
+  { q: 'How dusty is the refinishing process?', a: 'We use professional dust containment systems to minimize airborne dust. While some dust is unavoidable, we take extensive precautions to keep your home clean.' },
+  { q: 'What types of wood can you refinish?', a: 'We refinish all hardwood species including oak, maple, hickory, walnut, cherry, and exotic hardwoods. Each species requires specific techniques for optimal results.' },
+];
+
+const steps = [
+  { num: '01', title: 'Assessment', desc: 'We inspect your floors, discuss your vision, and provide a detailed estimate.' },
+  { num: '02', title: 'Sanding', desc: 'Professional drum and edge sanding removes old finish, scratches, and surface damage.' },
+  { num: '03', title: 'Filling', desc: 'Wood filler is troweled across the surface, sealing gaps, cracks, and pores.' },
+  { num: '04', title: 'Final Sand', desc: 'Orbital sanding creates a perfectly smooth surface ready for stain.' },
+  { num: '05', title: 'Staining', desc: 'Custom stain is applied to achieve your desired color and tone.' },
+  { num: '06', title: 'Sealing', desc: 'Multiple coats of high-quality finish protect your floors for years to come.' },
+];
+---
+
+<PageLayout
+  title="Hardwood Floor Refinishing in North Idaho"
+  description="Professional hardwood floor refinishing in Coeur d'Alene, Hayden, and Post Falls. Expert sanding, staining, and sealing by craftsman John Sandford. Free estimates."
+  schema={[serviceSchema, faqSchema]}
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services/' },
+    { label: 'Hardwood Refinishing' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/refinishing-hero.jpg');">
+    <div class="container">
+      <span class="tag">Refinishing &amp; Restoration</span>
+      <h1>Hardwood Floor<br><em>Refinishing</em></h1>
+      <p>We bring decades of hidden beauty back to the surface. Expert sanding, custom staining, and premium finish systems that protect your investment.</p>
+    </div>
+  </section>
+
+  <!-- Process -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 4rem;">
+        <span class="tag">Our Process</span>
+        <h2>Six Steps to<br><em>Beautiful</em> Floors</h2>
+      </div>
+      <div class="process-grid">
+        {steps.map((step) => (
+          <div class="process-step reveal">
+            <span class="step-num">{step.num}</span>
+            <h3>{step.title}</h3>
+            <p>{step.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Lagler equipment / Nearly Dustless -->
+  <section class="section lagler-section">
+    <div class="container">
+      <div class="lagler-grid">
+        <div class="lagler-image reveal">
+          <img src="/images/refinishing-lagler.jpg" alt="Lagler German-engineered drum sander in active use on a hardwood floor" loading="lazy" />
+        </div>
+        <div class="lagler-content reveal">
+          <span class="tag">Equipment &amp; Process</span>
+          <h2>German Engineering.<br>Nearly <em>Dustless</em>.</h2>
+          <p>We sand with <strong>Lagler</strong> — the German-engineered equipment the industry's best floors are sanded on. Our process is meticulously detailed and nearly dustless, with high-efficiency dust collection that means little to no cleanup for our clients.</p>
+          <p>The result: a flatter, finer sand than rental-grade equipment can produce — which is what lets the finish coats bond, perform, and protect your floors for years to come. A beautiful, long-lasting floor starts with a quality sand job.</p>
+          <p class="lagler-callout"><em>We've refinished floors from the 1800s.</em> Solid wood is so incredibly resilient that it's very rare we come across a floor that can't be brought back.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Species + Finishes -->
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/species-detail-background.jpg');">
+    <div class="container">
+      <div class="two-col">
+        <div class="reveal">
+          <span class="tag">Wood Species</span>
+          <h2>We Refinish<br>All <em>Hardwoods</em></h2>
+          <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin-top: 1.5rem;">Every wood species has unique characteristics that require specific techniques. Our experience spans the full range of domestic and exotic hardwoods, including locally-milled Inland Northwest species.</p>
+        </div>
+        <div class="species-list reveal">
+          <div class="species-group">
+            <h4>Domestic</h4>
+            <ul>
+              <li>Red &amp; White Oak</li>
+              <li>Maple &middot; Hickory</li>
+              <li>Walnut &middot; Cherry</li>
+              <li>Ash &middot; Elm</li>
+              <li>Douglas Fir &middot; Larch</li>
+            </ul>
+          </div>
+          <div class="species-group">
+            <h4>Finish Options</h4>
+            <ul>
+              <li>Arboritec Avenue</li>
+              <li>Procoat H2Oil HD</li>
+              <li>Loba Impact Oil</li>
+              <li>Odie's Oil</li>
+              <li>Loba Invisible Protect</li>
+            </ul>
+            <a href="/services/finish-options/" class="finishes-link">Compare finishes &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- [PLACEHOLDER: Before/after gallery and video embed] -->
+
+  <!-- FAQ -->
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 3rem;">
+        <span class="tag">Common Questions</span>
+        <h2>Refinishing <em>FAQ</em></h2>
+      </div>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details class="reveal">
+            <summary>{faq.q}</summary>
+            <div class="faq-answer"><p>{faq.a}</p></div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  /* Lagler section */
+  .lagler-section { padding: 6rem 0; }
+  .lagler-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  .lagler-image {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+  .lagler-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .lagler-content .tag { margin-bottom: 1rem; display: block; }
+  .lagler-content h2 { margin-bottom: 1.5rem; }
+  .lagler-content p {
+    font-weight: 300;
+    line-height: 1.8;
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 1.25rem;
+  }
+  .lagler-content strong {
+    color: var(--color-cream);
+    font-weight: 600;
+  }
+  .lagler-callout {
+    margin-top: 1.5rem !important;
+    padding: 1.25rem 1.5rem;
+    border-left: 2px solid var(--color-gold);
+    background: rgba(196,162,101,0.04);
+  }
+  .lagler-callout em {
+    font-style: normal;
+    color: var(--color-gold);
+    font-weight: 500;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  .finishes-link {
+    display: inline-block;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    color: var(--color-gold);
+    font-weight: 500;
+  }
+  .finishes-link:hover { text-decoration: underline; }
+  @media (max-width: 900px) {
+    .lagler-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+  }
+
+  .process-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.5rem;
+  }
+  .process-step {
+    padding: 2rem;
+    border: 1px solid rgba(245,240,232,0.06);
+  }
+  .step-num {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--color-gold);
+    margin-bottom: 1rem;
+  }
+  .process-step h3 {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+  .process-step p {
+    font-weight: 300;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.6);
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: start;
+  }
+  .species-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+  .species-group h4 {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    color: var(--color-gold);
+  }
+  .species-group li {
+    font-size: 0.9rem;
+    font-weight: 300;
+    color: rgba(245,240,232,0.6);
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(245,240,232,0.05);
+  }
+  @media (max-width: 768px) {
+    .process-grid { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; gap: 3rem; }
+    .species-list { grid-template-columns: 1fr 1fr; }
+  }
+</style>

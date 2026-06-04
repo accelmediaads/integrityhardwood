@@ -1,0 +1,156 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import CTASection from '../components/CTASection.astro';
+
+const photos = [
+  { src: '/gallery/refinished-red-oak-hardwood-floor-coeur-dalene.jpg', alt: 'Refinished red oak hardwood floor with natural knots, Coeur d’Alene Idaho', category: 'refinishing' },
+  { src: '/gallery/wide-room-red-oak-refinish-hayden-id.jpg', alt: 'Wide open living room with newly refinished red oak hardwood floor, Hayden Idaho', category: 'refinishing' },
+  { src: '/gallery/dark-stained-hardwood-floor-refinish-post-falls.jpg', alt: 'Dark stained hardwood floor refinish with dramatic lighting, Post Falls Idaho', category: 'refinishing' },
+  { src: '/gallery/red-oak-character-grain-refinish-rathdrum.jpg', alt: 'Red oak hardwood with character knot detail after refinishing, Rathdrum Idaho', category: 'refinishing' },
+  { src: '/gallery/wet-finish-shine-hardwood-refinish-north-idaho.jpg', alt: 'High-gloss wet finish on freshly refinished hardwood floor, North Idaho', category: 'refinishing' },
+  { src: '/gallery/staining-hardwood-floor-process-coeur-dalene.jpg', alt: 'Craftsman in respirator pouring stain during hardwood floor refinish, Coeur d’Alene Idaho', category: 'refinishing' },
+  { src: '/gallery/buffer-applying-stain-half-floor-hayden.jpg', alt: 'Floor buffer applying stain mid-process, half-coated transformation, Hayden Idaho', category: 'refinishing' },
+  { src: '/gallery/lagler-hummel-drum-sander-red-oak-post-falls.jpg', alt: 'Lagler Hummel drum sander refinishing red oak hardwood floor, Post Falls Idaho', category: 'refinishing' },
+  { src: '/gallery/drum-sander-mountain-view-refinish-rathdrum.jpg', alt: 'Drum sander refinishing hardwood floor with North Idaho mountain view, Rathdrum', category: 'refinishing' },
+  { src: '/gallery/lagler-edger-active-refinish-north-idaho.jpg', alt: 'Lagler edger sander in active use during hardwood refinishing, North Idaho', category: 'refinishing' },
+  { src: '/gallery/drum-sander-revealing-fresh-wood-coeur-dalene.jpg', alt: 'Drum sander revealing fresh wood beneath worn finish, Coeur d’Alene Idaho', category: 'refinishing' },
+  { src: '/gallery/sun-faded-hardwood-before-refinish-hayden.jpg', alt: 'Sun-faded section of hardwood floor before refinishing, Hayden Idaho', category: 'refinishing' },
+  { src: '/gallery/hickory-hardwood-install-kitchen-post-falls.jpg', alt: 'Newly installed hickory hardwood floor in residential kitchen, Post Falls Idaho', category: 'installation' },
+  { src: '/gallery/maple-hardwood-floor-install-rathdrum.jpg', alt: 'Custom maple hardwood floor installation, Rathdrum Idaho', category: 'installation' },
+  { src: '/gallery/vertical-grain-fir-hardwood-floor-north-idaho.jpg', alt: 'Locally milled vertical-grain fir hardwood floor install, North Idaho Inland Northwest', category: 'installation' },
+  { src: '/gallery/walnut-wide-plank-hardwood-install-coeur-dalene.jpg', alt: 'Walnut wide-plank hardwood floor installation, Coeur d’Alene Idaho', category: 'installation' },
+  { src: '/gallery/white-oak-wide-plank-large-windows-hayden.jpg', alt: 'White oak wide-plank hardwood floor with large windows, Hayden Idaho', category: 'installation' },
+  { src: '/gallery/circle-sawn-skip-sawn-hardwood-floor-post-falls.jpg', alt: 'Circle-sawn skip-sawn custom hardwood floor with visible saw marks, Post Falls Idaho', category: 'installation' },
+  { src: '/gallery/walnut-multi-tone-hardwood-install-rathdrum.jpg', alt: 'Multi-tone walnut hardwood floor installation, Rathdrum Idaho', category: 'installation' },
+  { src: '/gallery/hickory-hardwood-floor-log-cabin-north-idaho.jpg', alt: 'Hickory hardwood floor installed in North Idaho log cabin home', category: 'installation' },
+  { src: '/gallery/cerused-whitewashed-wide-plank-oak-coeur-dalene.jpg', alt: 'Cerused whitewashed wide-plank oak hardwood floor, Coeur d’Alene Idaho', category: 'installation' },
+  { src: '/gallery/pneumatic-nailer-hardwood-floor-install-hayden.jpg', alt: 'Craftsman installing hardwood floor with pneumatic nailer, Hayden Idaho', category: 'installation' },
+  { src: '/gallery/kneeling-craftsman-fitting-hardwood-boards-post-falls.jpg', alt: 'Craftsman kneeling and fitting hardwood floor boards, Post Falls Idaho', category: 'installation' },
+  { src: '/gallery/custom-ash-inlay-border-hardwood-floor-rathdrum.jpg', alt: 'Custom ash hardwood floor with inlay border detail, Rathdrum Idaho', category: 'installation' },
+  { src: '/gallery/mixed-direction-hickory-floor-layout-north-idaho.jpg', alt: 'Custom mixed-direction hickory hardwood floor layout, North Idaho', category: 'installation' },
+  { src: '/gallery/drum-sander-vaulted-ceiling-mountain-view-coeur-dalene.jpg', alt: 'Drum sander finishing hardwood floor in vaulted-ceiling great room with mountain view, Coeur d’Alene Idaho', category: 'installation' },
+  { src: '/gallery/wide-plank-hickory-great-room-log-home-hayden.jpg', alt: 'Wide-plank hickory hardwood floor in log-home great room, Hayden Idaho', category: 'installation' },
+  { src: '/gallery/rift-sawn-oak-paneled-room-millwork-north-idaho.jpg', alt: 'Rift-sawn quartersawn oak floor and paneling custom millwork, North Idaho', category: 'installation' },
+  { src: '/gallery/diamond-inlay-hickory-hardwood-feature-coeur-dalene.jpg', alt: 'Custom diamond inlay pattern feature on hickory hardwood floor, Coeur d’Alene Idaho', category: 'installation' },
+  { src: '/gallery/wide-plank-hickory-vaulted-log-cabin-north-idaho.jpg', alt: 'Wide-plank knotty hickory hardwood floor in vaulted log cabin, North Idaho', category: 'installation' },
+  { src: '/gallery/dark-oak-stair-treads-white-risers-rathdrum.jpg', alt: 'Custom dark oak stair treads with white risers and natural handrail, Rathdrum Idaho', category: 'staircases' },
+  { src: '/gallery/curved-laminated-oak-staircase-parts-shop-coeur-dalene.jpg', alt: 'Curved laminated oak staircase parts being built in shop, Coeur d’Alene Idaho', category: 'staircases' },
+  { src: '/gallery/modern-oak-staircase-plaster-home-hayden.jpg', alt: 'Modern oak staircase installation in plaster-walled home, Hayden Idaho', category: 'staircases' },
+  { src: '/gallery/modern-open-tread-oak-staircase-cable-rail-post-falls.jpg', alt: 'Modern open-tread oak staircase with cable rail, Post Falls Idaho', category: 'staircases' },
+  { src: '/gallery/unfinished-light-oak-open-tread-stair-construction-north-idaho.jpg', alt: 'Unfinished light oak open-tread staircase mid-construction, North Idaho', category: 'staircases' },
+  { src: '/gallery/hardwood-board-replacement-in-progress-coeur-dalene.jpg', alt: 'Hardwood floor board replacement repair in progress, Coeur d’Alene Idaho', category: 'repair' },
+  { src: '/gallery/hardwood-floor-repair-tools-fresh-red-oak-boards-hayden.jpg', alt: 'Hardwood floor repair tools laid out with fresh red oak replacement boards, Hayden Idaho', category: 'repair' },
+];
+
+const categories = ['all', 'refinishing', 'installation', 'staircases', 'repair'];
+---
+
+<PageLayout
+  title="Project Gallery — Before & After Portfolio"
+  description="Browse our portfolio of hardwood floor refinishing, installation, and staircase projects in North Idaho. See the Integrity Hardwood difference."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Gallery' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/lifecycle-background.jpg');">
+    <div class="container">
+      <span class="tag">Our Work</span>
+      <h1>Project <em>Gallery</em></h1>
+      <p>See the transformation. Every project showcases the craftsmanship and attention to detail that defines Integrity Hardwood.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="filter-bar reveal">
+        {categories.map((cat) => (
+          <button class={`filter-btn ${cat === 'all' ? 'active' : ''}`} data-filter={cat}>
+            {cat === 'all' ? 'All Projects' : cat.charAt(0).toUpperCase() + cat.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      <div class="gallery-grid" id="gallery-grid">
+        {photos.map((item) => (
+          <div class={`gallery-item reveal`} data-category={item.category}>
+            <img src={item.src} alt={item.alt} loading="lazy" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  .filter-bar {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 0.6rem 1.5rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.5);
+    border: 1px solid rgba(245,240,232,0.1);
+    background: transparent;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    color: var(--color-gold);
+    border-color: var(--color-gold);
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .gallery-item {
+    aspect-ratio: 4/3;
+    overflow: hidden;
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+  }
+  .gallery-item.hidden { display: none; }
+  .gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .gallery-item:hover img { transform: scale(1.05); }
+
+  @media (max-width: 768px) {
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .gallery-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const filter = btn.dataset.filter;
+      document.querySelectorAll('.gallery-item').forEach(item => {
+        if (filter === 'all' || item.dataset.category === filter) {
+          item.classList.remove('hidden');
+        } else {
+          item.classList.add('hidden');
+        }
+      });
+    });
+  });
+</script>

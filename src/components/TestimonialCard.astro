@@ -1,0 +1,62 @@
+---
+interface Props {
+  quote: string;
+  author: string;
+  location?: string;
+  rating?: number;
+}
+
+const { quote, author, location, rating = 5 } = Astro.props;
+---
+
+<div class="testimonial-card">
+  <div class="testimonial-stars" aria-label={`${rating} out of 5 stars`}>
+    {Array.from({ length: rating }).map(() => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--color-gold)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>
+    ))}
+  </div>
+  <blockquote class="testimonial-quote">
+    <p>&ldquo;{quote}&rdquo;</p>
+  </blockquote>
+  <div class="testimonial-author">
+    <span class="testimonial-name">{author}</span>
+    {location && <span class="testimonial-location">{location}</span>}
+  </div>
+</div>
+
+<style>
+  .testimonial-card {
+    padding: 2.5rem;
+    border: 1px solid rgba(245, 240, 232, 0.08);
+    background: rgba(245, 240, 232, 0.02);
+    transition: border-color var(--transition);
+  }
+  .testimonial-card:hover {
+    border-color: rgba(196, 162, 101, 0.3);
+  }
+  .testimonial-stars {
+    display: flex;
+    gap: 0.2rem;
+    margin-bottom: 1.25rem;
+  }
+  .testimonial-quote p {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-style: italic;
+    line-height: 1.7;
+    color: var(--color-cream);
+    margin-bottom: 1.5rem;
+  }
+  .testimonial-name {
+    display: block;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+  }
+  .testimonial-location {
+    display: block;
+    font-size: 0.8rem;
+    color: rgba(245, 240, 232, 0.4);
+    margin-top: 0.25rem;
+  }
+</style>

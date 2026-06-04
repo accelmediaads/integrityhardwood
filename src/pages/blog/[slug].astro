@@ -1,0 +1,112 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+import { getCollection } from 'astro:content';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await post.render();
+
+const articleSchema = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": post.data.title,
+  "description": post.data.description,
+  "author": { "@type": "Person", "name": "John Sandford" },
+  "publisher": { "@type": "Organization", "name": "Integrity Hardwood LLC" },
+  "datePublished": post.data.date,
+};
+---
+
+<PageLayout
+  title={post.data.title}
+  description={post.data.description}
+  schema={[articleSchema]}
+  type="article"
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Blog', href: '/blog/' },
+    { label: post.data.title },
+  ]} />
+
+  <article class="blog-article">
+    <header class="article-header">
+      <div class="container" style="max-width: 800px;">
+        <span class="tag">{post.data.category || 'Guide'}</span>
+        <h1>{post.data.title}</h1>
+        <div class="article-meta">
+          <span>By John Sandford</span>
+          <span>&middot;</span>
+          <time datetime={post.data.date}>{new Date(post.data.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</time>
+          {post.data.readTime && <><span>&middot;</span><span>{post.data.readTime}</span></>}
+        </div>
+      </div>
+    </header>
+
+    <div class="article-content">
+      <div class="container" style="max-width: 800px;">
+        <Content />
+      </div>
+    </div>
+  </article>
+
+  <CTASection
+    tag="Ready to Get Started?"
+    heading="Let's Talk About<br>Your <em>Floors</em>"
+    text="Every project starts with a conversation. Tell us about your floors and we'll help you find the right solution."
+  />
+</PageLayout>
+
+<style>
+  .article-header {
+    padding: 10rem 0 3rem;
+    text-align: center;
+  }
+  .article-header .tag { margin-bottom: 1rem; display: block; }
+  .article-header h1 { margin-bottom: 1.5rem; font-size: clamp(2rem, 4vw, 3rem); }
+  .article-meta {
+    font-size: 0.85rem;
+    color: rgba(245,240,232,0.4);
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  .article-content {
+    padding: 3rem 0 5rem;
+  }
+  .article-content :global(h2) {
+    margin: 3rem 0 1rem;
+    font-size: 1.8rem;
+  }
+  .article-content :global(h3) {
+    margin: 2rem 0 0.75rem;
+    font-size: 1.3rem;
+  }
+  .article-content :global(p) {
+    font-weight: 300;
+    line-height: 1.85;
+    color: rgba(245,240,232,0.75);
+    margin-bottom: 1.5rem;
+  }
+  .article-content :global(ul), .article-content :global(ol) {
+    margin: 1rem 0 1.5rem 1.5rem;
+    color: rgba(245,240,232,0.7);
+  }
+  .article-content :global(li) {
+    margin-bottom: 0.5rem;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+  .article-content :global(ul) { list-style: disc; }
+  .article-content :global(ol) { list-style: decimal; }
+  .article-content :global(strong) { color: var(--color-cream); font-weight: 500; }
+</style>

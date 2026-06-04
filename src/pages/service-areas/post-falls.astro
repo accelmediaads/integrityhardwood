@@ -1,0 +1,48 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+---
+
+<PageLayout
+  title="Hardwood Floor Refinishing in Post Falls, Idaho"
+  description="Expert hardwood floor refinishing and installation in Post Falls, Idaho. Integrity Hardwood LLC — master-craftsman-led, NWFA member. Free estimates."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Service Areas' },
+    { label: 'Post Falls' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/service-area-background.jpg');">
+    <div class="container">
+      <span class="tag">Service Area</span>
+      <h1>Hardwood Flooring in<br><em>Post Falls</em>, Idaho</h1>
+      <p>Quality hardwood floor services for Post Falls homeowners, from our base in nearby Hayden.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="reveal">
+        <h2>Serving <em>Post Falls</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.7); margin: 1.5rem 0;">Post Falls has experienced tremendous growth, and with it comes a demand for quality flooring that matches the area's new construction and renovated homes. Integrity Hardwood LLC serves Post Falls homeowners with the same meticulous craftsmanship we bring to every community in North Idaho. Whether it's a new build needing custom hardwood installation or an established home ready for floor refinishing, John and his team deliver results that exceed expectations.</p>
+      </div>
+
+      <div class="services-links reveal" style="margin-top: 3rem;">
+        <h3 style="margin-bottom: 1.5rem;">Services Available in Post Falls</h3>
+        <div class="grid-2">
+          <a href="/services/hardwood-refinishing/" class="card"><div class="card__tag">Restoration</div><div class="card__title">Hardwood Refinishing</div></a>
+          <a href="/services/hardwood-installation/" class="card"><div class="card__tag">Installation</div><div class="card__title">Custom Installation</div></a>
+          <a href="/services/staircase-refinishing/" class="card"><div class="card__tag">Staircases</div><div class="card__title">Staircase Refinishing</div></a>
+          <a href="/services/floor-repair/" class="card"><div class="card__tag">Repair</div><div class="card__title">Floor Repair</div></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CTASection
+    heading="Post Falls <em>Floors</em><br>Done Right"
+    text="Get a free estimate for your Post Falls home. Just a short drive from our Hayden base."
+  />
+</PageLayout>

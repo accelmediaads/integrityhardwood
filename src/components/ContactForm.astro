@@ -1,0 +1,125 @@
+<form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="contact-form">
+  <input type="hidden" name="form-name" value="contact" />
+  <p class="hidden" aria-hidden="true">
+    <label>Don't fill this out: <input name="bot-field" /></label>
+  </p>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label for="name">Full Name <span class="required">*</span></label>
+      <input type="text" id="name" name="name" required placeholder="John Smith" />
+    </div>
+    <div class="form-group">
+      <label for="email">Email <span class="required">*</span></label>
+      <input type="email" id="email" name="email" required placeholder="john@example.com" />
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label for="phone">Phone</label>
+      <input type="tel" id="phone" name="phone" placeholder="(208) 555-0123" />
+    </div>
+    <div class="form-group">
+      <label for="service">Service Interested In</label>
+      <select id="service" name="service">
+        <option value="">Select a service...</option>
+        <option value="refinishing">Hardwood Refinishing</option>
+        <option value="installation">Hardwood Installation</option>
+        <option value="staircase">Staircase Refinishing</option>
+        <option value="repair">Floor Repair & Maintenance</option>
+        <option value="other">Other / Not Sure</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label for="message">Tell Us About Your Project <span class="required">*</span></label>
+    <textarea id="message" name="message" rows="5" required placeholder="What type of flooring do you have? What are you looking to have done? Any details about your project help us prepare a better estimate."></textarea>
+  </div>
+
+  <div class="form-group">
+    <label for="contact-method">Preferred Contact Method</label>
+    <div class="radio-group">
+      <label class="radio-label">
+        <input type="radio" name="contact-method" value="phone" checked /> Phone
+      </label>
+      <label class="radio-label">
+        <input type="radio" name="contact-method" value="email" /> Email
+      </label>
+      <label class="radio-label">
+        <input type="radio" name="contact-method" value="either" /> Either
+      </label>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn--primary form-submit">
+    Request Free Estimate
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  </button>
+</form>
+
+<style>
+  .contact-form { display: flex; flex-direction: column; gap: 1.5rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  .hidden { display: none; }
+
+  label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(245, 240, 232, 0.6);
+  }
+  .required { color: var(--color-gold); }
+
+  input, select, textarea {
+    padding: 0.9rem 1.2rem;
+    background: rgba(245, 240, 232, 0.04);
+    border: 1px solid rgba(245, 240, 232, 0.1);
+    color: var(--color-cream);
+    font-size: 0.95rem;
+    transition: border-color var(--transition);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--color-gold);
+  }
+  input::placeholder, textarea::placeholder {
+    color: rgba(245, 240, 232, 0.25);
+  }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238B7355' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    padding-right: 2.5rem;
+  }
+  select option { background: var(--color-deep); color: var(--color-cream); }
+  textarea { resize: vertical; min-height: 120px; }
+
+  .radio-group { display: flex; gap: 1.5rem; }
+  .radio-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--color-cream-70);
+    cursor: pointer;
+  }
+  .radio-label input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-gold);
+    padding: 0;
+  }
+
+  .form-submit { align-self: flex-start; margin-top: 0.5rem; }
+
+  @media (max-width: 640px) {
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>

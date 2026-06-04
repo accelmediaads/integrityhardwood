@@ -1,0 +1,119 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+
+const serviceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Hardwood Floor Repair & Maintenance",
+  "provider": { "@type": "HomeAndConstructionBusiness", "name": "Integrity Hardwood LLC" },
+  "areaServed": ["Coeur d'Alene, ID", "Hayden, ID", "Post Falls, ID"],
+  "description": "Hardwood floor repair and maintenance in North Idaho. Board replacement, scratch repair, water damage restoration."
+};
+
+const faqs = [
+  { q: 'When should I repair vs. refinish my floors?', a: 'If damage is limited to a few boards or a small area, repair is typically more cost-effective. If wear is widespread across the floor surface, full refinishing usually makes more sense both aesthetically and financially.' },
+  { q: 'Can you fix water-damaged hardwood?', a: 'In many cases, yes. Minor water damage can often be repaired by replacing affected boards and blending the finish. Severe buckling or cupping may require more extensive restoration. We\'ll assess the damage and recommend the best approach.' },
+  { q: 'What is a maintenance coat?', a: 'A maintenance coat (or "screen and recoat") applies a fresh layer of finish over your existing floor without sanding down to bare wood. It extends the life of your finish by several years and costs significantly less than a full refinish.' },
+];
+---
+
+<PageLayout
+  title="Hardwood Floor Repair & Maintenance"
+  description="Hardwood floor repair in Coeur d'Alene and North Idaho. Board replacement, scratch repair, water damage restoration, and maintenance coats by Integrity Hardwood."
+  schema={[serviceSchema]}
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services/' },
+    { label: 'Floor Repair' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/floor-repair-hero.jpg');">
+    <div class="container">
+      <span class="tag">Repair &amp; Maintenance</span>
+      <h1>Hardwood Floor<br><em>Repair</em></h1>
+      <p>Targeted repairs and maintenance that protect your investment and extend the life of your hardwood floors.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="repair-grid">
+        <div class="repair-item reveal">
+          <h3>Board Replacement</h3>
+          <p>Damaged, cracked, or warped boards are carefully removed and replaced with matching wood. The new boards are stained and finished to blend seamlessly with your existing floor.</p>
+        </div>
+        <div class="repair-item reveal">
+          <h3>Scratch &amp; Gouge Repair</h3>
+          <p>Deep scratches, pet damage, and furniture gouges are filled, sanded, and refinished to restore a smooth, uniform surface.</p>
+        </div>
+        <div class="repair-item reveal">
+          <h3>Water Damage Restoration</h3>
+          <p>From minor staining to buckling and cupping, we assess water damage and determine the most effective repair strategy — from spot treatment to board replacement.</p>
+        </div>
+        <div class="repair-item reveal">
+          <h3>Maintenance Coats</h3>
+          <p>A screen-and-recoat refreshes your finish without the cost of full refinishing. Ideal for floors showing light wear but still in good structural condition.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/repair-decision-background.jpg');">
+    <div class="container" style="max-width: 700px; text-align: center;">
+      <div class="reveal">
+        <span class="tag">Know When</span>
+        <h2>Repair vs. <em>Refinish</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin: 1.5rem auto 0;">Not sure which your floors need? If you're seeing localized damage — a few scratched boards, a water stain, furniture dents — repair is likely the right call. If wear patterns cover large areas and the finish is dull or worn through to bare wood throughout, full refinishing will give you the best result. Schedule a free assessment and John will recommend the most cost-effective solution.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 3rem;">
+        <span class="tag">Common Questions</span>
+        <h2>Repair <em>FAQ</em></h2>
+      </div>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details class="reveal">
+            <summary>{faq.q}</summary>
+            <div class="faq-answer"><p>{faq.a}</p></div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  .repair-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+  .repair-item {
+    padding: 2.5rem;
+    border: 1px solid rgba(245,240,232,0.08);
+    background: rgba(245,240,232,0.02);
+  }
+  .repair-item h3 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+  }
+  .repair-item p {
+    font-weight: 300;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.6);
+  }
+  @media (max-width: 768px) {
+    .repair-grid { grid-template-columns: 1fr; }
+  }
+</style>

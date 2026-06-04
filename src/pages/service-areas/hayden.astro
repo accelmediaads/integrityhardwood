@@ -1,0 +1,48 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+---
+
+<PageLayout
+  title="Hardwood Floor Refinishing in Hayden, Idaho"
+  description="Professional hardwood floor refinishing and installation in Hayden, Idaho. Locally based Integrity Hardwood LLC provides expert craftsmanship. Free estimates."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Service Areas' },
+    { label: 'Hayden' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/service-area-background.jpg');">
+    <div class="container">
+      <span class="tag">Service Area</span>
+      <h1>Hardwood Flooring in<br><em>Hayden</em>, Idaho</h1>
+      <p>Based right here in the Hayden area, Integrity Hardwood is your neighborhood hardwood floor specialist.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="reveal">
+        <h2>Based in <em>Hayden</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.7); margin: 1.5rem 0;">Integrity Hardwood LLC is based in the Hayden / Dalton Gardens area, making Hayden and Hayden Lake our home turf. As a local business owner, John Sandford understands the character of North Idaho homes — from custom-built craftsman properties to established family residences. Your floors get the attention of a true neighbor who takes pride in his community.</p>
+      </div>
+
+      <div class="services-links reveal" style="margin-top: 3rem;">
+        <h3 style="margin-bottom: 1.5rem;">Services Available in Hayden</h3>
+        <div class="grid-2">
+          <a href="/services/hardwood-refinishing/" class="card"><div class="card__tag">Restoration</div><div class="card__title">Hardwood Refinishing</div></a>
+          <a href="/services/hardwood-installation/" class="card"><div class="card__tag">Installation</div><div class="card__title">Custom Installation</div></a>
+          <a href="/services/staircase-refinishing/" class="card"><div class="card__tag">Staircases</div><div class="card__title">Staircase Refinishing</div></a>
+          <a href="/services/floor-repair/" class="card"><div class="card__tag">Repair</div><div class="card__title">Floor Repair</div></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CTASection
+    heading="Your Hayden Floors<br>Deserve the <em>Best</em>"
+    text="Schedule your free in-home estimate. As your neighbor, John offers the most convenient service in the Hayden area."
+  />
+</PageLayout>

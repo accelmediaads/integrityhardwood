@@ -1,0 +1,383 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ScrollSequence from '../components/ScrollSequence.astro';
+import ServiceCard from '../components/ServiceCard.astro';
+import TestimonialCard from '../components/TestimonialCard.astro';
+import CTASection from '../components/CTASection.astro';
+
+const services = [
+  {
+    tag: 'Restoration',
+    title: 'Hardwood Refinishing',
+    description: 'Bring decades of hidden beauty back to the surface. Sanding, staining, and sealing with German Lagler equipment — nearly dustless.',
+    href: '/services/hardwood-refinishing/',
+  },
+  {
+    tag: 'Maintenance',
+    title: 'Clean &amp; Re-Coat',
+    description: 'A 1–2 day refresh every 5–10 years that adds years of life to your floor — at roughly 1/3 the cost of a full refinish.',
+    href: '/services/clean-and-recoat/',
+  },
+  {
+    tag: 'Staircases',
+    title: 'Staircase Refinishing',
+    description: 'Carpet-to-wood conversions, stain matching, and custom stair work — including log staircases.',
+    href: '/services/staircase-refinishing/',
+  },
+  {
+    tag: 'Repair',
+    title: 'Floor Repair',
+    description: 'Board replacement, scratch repair, water damage restoration, and maintenance to protect your investment.',
+    href: '/services/floor-repair/',
+  },
+];
+---
+
+<BaseLayout
+  title="Integrity Hardwood LLC"
+  description="North Idaho's trusted hardwood floor refinishing and installation specialist. Owner John Sandford personally crafts every floor. Serving Coeur d'Alene, Hayden, Post Falls, and surrounding areas."
+>
+  <Header />
+
+  <main id="main-content">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-bg"></div>
+      <div class="hero-content">
+        <div class="hero-tag">Custom Hardwood Flooring · North Idaho</div>
+        <h1>Every Floor Has<br>a <em>Story</em></h1>
+        <p class="hero-sub">We build, refinish, and restore custom hardwood floors in North Idaho — built to last 100+ years. Master craftsman-led, NWFA member, since 2012.</p>
+        <div class="scroll-cue">
+          <span>Scroll to see the process</span>
+          <div class="scroll-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scroll Sequence -->
+    <ScrollSequence />
+
+    <!-- Custom Install Feature -->
+    <section class="section custom-install-feature" id="custom-install">
+      <div class="container">
+        <div class="feature-grid">
+          <div class="feature-image reveal">
+            <img src="/images/custom-install-feature.jpg" alt="Custom wide-plank hardwood floor mid-installation in a North Idaho home" loading="lazy" />
+          </div>
+          <div class="feature-content reveal">
+            <span class="tag">Featured Service</span>
+            <h2>Custom Wood<br><em>Floor Install</em></h2>
+            <p>This is what we love most. Site-finished solid hardwood, milled from local Fir and Larch or shipped in from across the country — Red Oak, White Oak, Hickory, Walnut, Maple, Ash, Elm, Douglas Fir. Smooth, hand-scraped, circle-sawn, wire-brushed, or cerused — your floor, your style, built one board at a time.</p>
+            <ul class="feature-bullets">
+              <li>5 custom finish styles &middot; 8+ wood species</li>
+              <li>Site-finished for unlimited color &amp; sheen options</li>
+              <li>Built to last 100+ years with proper care</li>
+            </ul>
+            <a href="/services/hardwood-installation/" class="btn btn--primary">
+              Explore Custom Floors
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Other Services -->
+    <section class="section has-bg-image" id="services" style="background-image: url('/images/lifecycle-background.jpg');">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="tag">More Services</span>
+          <h2>The Full Lifecycle<br>of Your <em>Hardwood</em></h2>
+          <p class="section-intro">Beyond custom installation, we cover everything your floors need — from the day they first go in to decades of refinish, re-coat, and repair. John leads the team on every job with NWFA-standard quality.</p>
+        </div>
+        <div class="grid-4 services-grid">
+          {services.map((service) => (
+            <div class="reveal">
+              <ServiceCard {...service} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Social Proof -->
+    <section class="proof-strip">
+      <div class="container">
+        <div class="proof-items">
+          <div class="proof-item reveal">
+            <span class="proof-number">4.9</span>
+            <span class="proof-label">Star Rating</span>
+          </div>
+          <div class="proof-divider"></div>
+          <div class="proof-item reveal">
+            <span class="proof-number">39+</span>
+            <span class="proof-label">5-Star Reviews</span>
+          </div>
+          <div class="proof-divider"></div>
+          <div class="proof-item reveal">
+            <span class="proof-number">75%+</span>
+            <span class="proof-label">Referral Rate</span>
+          </div>
+          <div class="proof-divider"></div>
+          <div class="proof-item reveal">
+            <span class="proof-number">Family</span>
+            <span class="proof-label">Owned &amp; Operated</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Testimonial -->
+    <section class="section section--dark has-bg-image" style="background-image: url('/images/testimonial-background.jpg');">
+      <div class="container">
+        <div class="featured-testimonial reveal">
+          <span class="tag">What Our Clients Say</span>
+          <TestimonialCard
+            quote="John at Integrity Hardwood is the real deal. From start to finish, every detail was communicated and he followed through on every item of the bid. He was prompt and on schedule every day, finishing the project slightly ahead of schedule even when we added more work for him at the last minute. He is an artist with wood floors."
+            author="Maren"
+            location="North Idaho"
+          />
+          <a href="/reviews/" class="btn btn--outline" style="margin-top: 2rem;">
+            Read All Reviews
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <CTASection />
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  /* ═══════════ HERO ═══════════ */
+  .hero {
+    position: relative;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(26,22,18,0.92) 0%, rgba(26,22,18,0.75) 35%, rgba(26,22,18,0.25) 65%, rgba(26,22,18,0.15) 100%),
+      linear-gradient(180deg, rgba(26,22,18,0.2) 0%, rgba(26,22,18,0.4) 100%);
+    z-index: 1;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: -5%;
+    background: url('/images/hero.jpg') center/cover no-repeat;
+    filter: brightness(0.85) saturate(0.9);
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 600px;
+    padding: 0 2rem 0 6vw;
+  }
+  .hero-tag {
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeUp 0.8s 0.3s ease forwards;
+  }
+  .hero h1 {
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    transform: translateY(30px);
+    animation: fadeUp 0.8s 0.5s ease forwards;
+  }
+  .hero-sub {
+    font-size: 1.1rem;
+    font-weight: 300;
+    line-height: 1.6;
+    color: rgba(245,240,232,0.7);
+    max-width: 500px;
+    margin: 0 0 2.5rem 0;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeUp 0.8s 0.7s ease forwards;
+  }
+  .scroll-cue {
+    opacity: 0;
+    animation: fadeUp 0.8s 1.2s ease forwards;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .scroll-cue span {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.4);
+  }
+  .scroll-line {
+    width: 1px;
+    height: 50px;
+    background: linear-gradient(to bottom, var(--color-gold), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  @keyframes scrollPulse {
+    0%,100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.3); }
+  }
+
+  /* ═══════════ SECTION HEADER ═══════════ */
+  .section-header {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+  .section-header .tag { margin-bottom: 1rem; display: block; }
+  .section-header h2 { margin-bottom: 1.5rem; }
+  .section-intro {
+    font-weight: 300;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.65);
+    max-width: 550px;
+    margin: 0 auto;
+  }
+
+  /* ═══════════ PROOF STRIP ═══════════ */
+  .proof-strip {
+    padding: 4rem 0;
+    border-top: 1px solid rgba(245,240,232,0.05);
+    border-bottom: 1px solid rgba(245,240,232,0.05);
+  }
+  .proof-items {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 3rem;
+  }
+  .proof-item { text-align: center; }
+  .proof-number {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--color-gold);
+    margin-bottom: 0.5rem;
+  }
+  .proof-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.5);
+  }
+  .proof-divider {
+    width: 1px;
+    height: 50px;
+    background: rgba(245,240,232,0.1);
+  }
+
+  /* ═══════════ FEATURED TESTIMONIAL ═══════════ */
+  .featured-testimonial {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .featured-testimonial .tag { margin-bottom: 2rem; }
+
+  /* ═══════════ CUSTOM INSTALL FEATURE ═══════════ */
+  .custom-install-feature {
+    padding: 6rem 0;
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  .feature-image {
+    aspect-ratio: 16 / 11;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .feature-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+  .feature-image:hover img { transform: scale(1.02); }
+  .feature-content .tag { margin-bottom: 1rem; display: block; }
+  .feature-content h2 { margin-bottom: 1.5rem; }
+  .feature-content p {
+    font-weight: 300;
+    line-height: 1.8;
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 1.5rem;
+  }
+  .feature-bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 1.5rem 0 2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .feature-bullets li {
+    font-size: 0.9rem;
+    font-weight: 300;
+    color: rgba(245,240,232,0.65);
+    padding-left: 1.25rem;
+    position: relative;
+  }
+  .feature-bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 8px;
+    height: 1px;
+    background: var(--color-gold);
+  }
+  @media (max-width: 900px) {
+    .feature-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+  }
+
+  /* ═══════════ MOBILE ═══════════ */
+  @media (max-width: 768px) {
+    .hero {
+      align-items: center;
+      text-align: center;
+    }
+    .hero::before {
+      background: linear-gradient(180deg, rgba(26,22,18,0.7) 0%, rgba(26,22,18,0.85) 50%, rgba(26,22,18,0.95) 100%);
+    }
+    .hero-content { padding: 0 2rem; }
+    .hero-sub { margin: 0 auto 2.5rem; }
+    .scroll-cue { align-items: center; }
+    .proof-items {
+      flex-direction: column;
+      gap: 2rem;
+    }
+    .proof-divider {
+      width: 50px;
+      height: 1px;
+    }
+  }
+</style>

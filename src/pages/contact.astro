@@ -1,0 +1,114 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ContactForm from '../components/ContactForm.astro';
+---
+
+<PageLayout
+  title="Contact Us — Free Estimate"
+  description="Get a free in-home estimate for your hardwood flooring project in North Idaho. Call (208) 596-6758 or fill out our form. Serving Coeur d'Alene, Hayden, Post Falls."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Contact' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/service-area-background.jpg'); padding-top: 8rem; padding-bottom: 3rem;">
+    <div class="container">
+      <span class="tag">Get In Touch</span>
+      <h1>Free In-Home <em>Estimate</em></h1>
+      <p>Tell us about your project and we'll get back to you within 24 hours. Or give us a call — John is happy to discuss your floors anytime.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 2rem;">
+    <div class="container">
+      <div class="contact-grid">
+        <div class="contact-form-wrap reveal">
+          <ContactForm />
+        </div>
+        <aside class="contact-sidebar reveal">
+          <div class="sidebar-card">
+            <h3>Call Directly</h3>
+            <a href="tel:2085966758" class="sidebar-phone">(208) 596-6758</a>
+            <p>John is available to discuss your project and answer any questions.</p>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>Business Hours</h3>
+            <p>Monday – Friday: 7:00 AM – 6:00 PM<br>Saturday – Sunday: Closed</p>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>Service Area</h3>
+            <p>Coeur d'Alene, Hayden, Hayden Lake, Post Falls, Rathdrum, Dalton Gardens, Athol, Spirit Lake, and surrounding North Idaho communities.</p>
+          </div>
+
+          <div class="sidebar-card">
+            <h3>What to Expect</h3>
+            <ol class="expect-list">
+              <li><strong>1.</strong> Submit your request</li>
+              <li><strong>2.</strong> John reviews and responds within 24 hours</li>
+              <li><strong>3.</strong> Schedule a free in-home assessment</li>
+              <li><strong>4.</strong> Receive a detailed, no-obligation estimate</li>
+            </ol>
+          </div>
+
+          <!-- [PLACEHOLDER: Google Maps embed centered on Hayden/CDA service area] -->
+        </aside>
+      </div>
+    </div>
+  </section>
+</PageLayout>
+
+<style>
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 4rem;
+    align-items: start;
+  }
+  .sidebar-card {
+    padding: 2rem;
+    border: 1px solid rgba(245,240,232,0.08);
+    background: rgba(245,240,232,0.02);
+    margin-bottom: 1.5rem;
+  }
+  .sidebar-card h3 {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .sidebar-phone {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--color-gold);
+    margin-bottom: 0.75rem;
+  }
+  .sidebar-phone:hover { text-decoration: underline; }
+  .sidebar-card p {
+    font-weight: 300;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.6);
+  }
+  .expect-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .expect-list li {
+    font-size: 0.9rem;
+    font-weight: 300;
+    color: rgba(245,240,232,0.6);
+  }
+  .expect-list strong { color: var(--color-gold); font-weight: 600; }
+
+  @media (max-width: 768px) {
+    .contact-grid { grid-template-columns: 1fr; gap: 3rem; }
+  }
+</style>

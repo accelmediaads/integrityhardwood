@@ -1,0 +1,20 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/hardwood-refinishing"
+  to = "/services/hardwood-refinishing/"
+  status = 301
+
+[[redirects]]
+  from = "/hardwood-installation"
+  to = "/services/hardwood-installation/"
+  status = 301
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

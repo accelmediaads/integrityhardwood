@@ -1,0 +1,238 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+
+const serviceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Professional Hardwood Floor Finishes",
+  "provider": { "@type": "HomeAndConstructionBusiness", "name": "Integrity Hardwood LLC" },
+  "description": "Five professional hardwood floor finish systems offered by Integrity Hardwood: Arboritec Avenue, Procoat H2Oil HD, Loba Impact Oil, Odie's Oil, and Loba Invisible Protect A.T."
+};
+
+const finishes = [
+  {
+    name: 'Arboritec Avenue',
+    image: '/images/finish-arboritec-avenue.jpg',
+    tag: 'Waterborne · Ceramic-Fortified',
+    description: 'A ceramic-fortified, commercial-grade 2-component waterborne polyurethane. Penetrates the surface and chemically bonds to the wood, with ceramic silica acting like atomic rebar inside the coating.',
+    bullets: [
+      'Low odor, low VOC',
+      '100% polyurethane',
+      'Fully cures in 72 hours',
+      'Will not amber with time',
+      'Excellent scratch resistance',
+    ],
+    bestFor: 'High-traffic homes that want maximum durability without sacrificing the wood\'s natural color over time.',
+  },
+  {
+    name: 'Procoat H2Oil HD',
+    image: '/images/finish-h2oil.jpg',
+    tag: 'Oil-Modified Waterborne',
+    description: 'An oil-modified waterborne finish that self-crosslinks when exposed to oxygen. Gives you the depth, clarity, and warm amber tone of an oil-based polyurethane — without the strong smell or 30-day cure.',
+    bullets: [
+      'Cures in about 1 week',
+      'Warm amber tone (vs. clear waterborne)',
+      'Low odor, low VOC',
+      'Single component — nothing wasted',
+      'Residential, commercial, sport flooring',
+    ],
+    bestFor: 'Homeowners who want the warm amber look of traditional oil-based finishes without the long cure time and smell.',
+  },
+  {
+    name: 'Loba Impact Oil',
+    image: '/images/finish-loba-impact-oil.jpg',
+    tag: 'German Penetrating Oil',
+    description: 'A 2-component, 100% solids penetrating oil finish made in Germany. Saturates the wood fibers and molecularly bonds with the wood — protecting from within rather than forming a plastic layer on top.',
+    bullets: [
+      '100% solids, no solvents, no VOCs',
+      '17 intermixable colors',
+      'Natural low-sheen, hand-rubbed appearance',
+      'Easily spot-repaired and maintained',
+      'Used in restaurants and museums',
+    ],
+    bestFor: 'Custom-color floors and high-traffic commercial spaces where the wood\'s natural texture should stay visible.',
+  },
+  {
+    name: 'Odie\'s Oil',
+    image: '/images/finish-odies-oil.jpg',
+    tag: 'All-Natural Hard-Wax Oil',
+    description: 'An all-natural hard-wax oil finish that uses nature\'s finest oils and waxes to molecularly bond with the wood. No solvents, no chemicals, no driers — and 100% food safe.',
+    bullets: [
+      '100% food safe — no solvents or VOCs',
+      'Hand-rubbed, natural appearance',
+      'Easily spot-repaired',
+      'Stabilizes even the widest planks',
+      'Natural UV inhibitors',
+    ],
+    bestFor: 'Kitchens, dining areas, and anyone who wants a completely natural finish with no synthetic chemicals.',
+  },
+  {
+    name: 'Loba Invisible Protect A.T.',
+    image: '/images/finish-loba-invisible.jpg',
+    tag: 'Virtually Invisible Coating',
+    description: 'A 2-component waterborne polyurethane that leaves no visible film on the floor — yet offers full commercial-grade protection. The only finish in the world that achieves this "raw but protected" look.',
+    bullets: [
+      'Only finish to truly give the raw look of wood',
+      'Commercial-grade durability',
+      'Fast drying and curing',
+      'Built-in UV inhibitors',
+      'Low odor, low VOC',
+    ],
+    bestFor: 'Floors where the wood should look completely natural and unfinished — but still need real-world protection.',
+  },
+];
+
+const faqs = [
+  { q: 'How do I know which finish is right for my floor?', a: 'It depends on the look you want, the wood species, and how much traffic the floor sees. We walk through the options with you during the estimate and recommend the right system for your home, lifestyle, and budget.' },
+  { q: 'Why so many options?', a: 'Because no single finish is right for every floor. A kitchen with kids and dogs has different needs than a quiet living room. A wide-plank Larch floor finishes differently than a Red Oak. We pick the finish that gives you the best result for your specific situation.' },
+  { q: 'Can I see samples before deciding?', a: 'Yes. We bring samples to the estimate, and we can also do test patches on your actual floor so you can see exactly how each finish reads in your home\'s light.' },
+  { q: 'Do these finishes work for refinishing existing floors?', a: 'Yes — all five are suitable for refinishing existing site-finished hardwood, not just new installations. Each has its own ideal use case.' },
+];
+---
+
+<PageLayout
+  title="Hardwood Floor Finishes — Arboritec, Loba, Odie's Oil & More"
+  description="Five professional hardwood floor finishes offered by Integrity Hardwood: Arboritec Avenue, Procoat H2Oil HD, Loba Impact Oil, Odie's Oil, and Loba Invisible Protect A.T."
+  schema={[serviceSchema]}
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services/' },
+    { label: 'Finish Options' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/finish-options-hero.jpg');">
+    <div class="container">
+      <span class="tag">Professional Finishes</span>
+      <h1>Protecting Your<br><em>Investment</em></h1>
+      <p>Five professional finish systems. Five different looks, lifespans, and feels. We pick the right one for your home, your wood, and your life.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="finish-list">
+        {finishes.map((finish, idx) => (
+          <div class={`finish-card reveal ${idx % 2 === 1 ? 'finish-card--reverse' : ''}`}>
+            <div class="finish-image">
+              <img src={finish.image} alt={`${finish.name} hardwood floor finish`} loading="lazy" />
+            </div>
+            <div class="finish-body">
+              <span class="tag">{finish.tag}</span>
+              <h2>{finish.name}</h2>
+              <p>{finish.description}</p>
+              <ul class="finish-bullets">
+                {finish.bullets.map((b) => <li>{b}</li>)}
+              </ul>
+              <p class="finish-best-for"><strong>Best for:</strong> {finish.bestFor}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/finish-recommend-background.jpg');">
+    <div class="container" style="max-width: 800px; text-align: center;">
+      <div class="reveal">
+        <span class="tag">How We Recommend</span>
+        <h2>The Right Finish for<br><em>Your</em> Floor</h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin: 1.5rem auto 0;">During every estimate we walk through your wood species, room use, light exposure, and family situation — then recommend the finish system that gives you the best balance of durability, aesthetics, and maintenance. We don't have a "house finish" we push on everyone. The right finish is whichever one is right for you.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 3rem;">
+        <span class="tag">Common Questions</span>
+        <h2>Finishes <em>FAQ</em></h2>
+      </div>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details class="reveal">
+            <summary>{faq.q}</summary>
+            <div class="faq-answer"><p>{faq.a}</p></div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  .finish-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5rem;
+  }
+  .finish-card {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  .finish-card--reverse .finish-image { order: 2; }
+  .finish-image {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+  .finish-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .finish-body .tag { margin-bottom: 1rem; display: block; }
+  .finish-body h2 { margin-bottom: 1.25rem; font-size: 2rem; }
+  .finish-body p {
+    font-weight: 300;
+    line-height: 1.75;
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 1.25rem;
+  }
+  .finish-bullets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 1.5rem;
+    margin: 1.25rem 0 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .finish-bullets li {
+    font-size: 0.85rem;
+    font-weight: 300;
+    color: rgba(245,240,232,0.6);
+    padding-left: 1rem;
+    position: relative;
+  }
+  .finish-bullets li::before {
+    content: '·';
+    position: absolute;
+    left: 0;
+    color: var(--color-gold);
+    font-weight: 700;
+  }
+  .finish-best-for {
+    padding: 1rem 1.25rem;
+    background: rgba(196,162,101,0.05);
+    border-left: 2px solid var(--color-gold);
+    font-size: 0.9rem !important;
+  }
+  .finish-best-for strong {
+    color: var(--color-gold);
+    font-weight: 600;
+  }
+  @media (max-width: 900px) {
+    .finish-card,
+    .finish-card--reverse {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    .finish-card--reverse .finish-image { order: 0; }
+    .finish-bullets { grid-template-columns: 1fr; }
+  }
+</style>

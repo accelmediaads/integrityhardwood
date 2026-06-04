@@ -1,0 +1,111 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+
+const serviceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Staircase Refinishing & Installation",
+  "provider": { "@type": "HomeAndConstructionBusiness", "name": "Integrity Hardwood LLC" },
+  "areaServed": ["Coeur d'Alene, ID", "Hayden, ID", "Post Falls, ID"],
+  "description": "Staircase refinishing, carpet-to-wood conversions, and custom stair work in North Idaho."
+};
+
+const faqs = [
+  { q: 'Can you convert my carpeted stairs to hardwood?', a: 'Absolutely. Carpet-to-wood stair conversions are one of our specialties. We remove the carpet, prepare the treads and risers, and install or refinish hardwood to match your existing floors.' },
+  { q: 'Can you match the wood on my existing banisters?', a: 'Yes. John has extensive experience matching stain colors on banisters, railings, and newel posts to blend seamlessly with your stair treads and surrounding flooring.' },
+  { q: 'Do you work on log staircases?', a: 'Yes. We have experience fitting hardwood around log staircases — a common feature in North Idaho homes. This requires custom cutting and precision fitting that John excels at.' },
+];
+---
+
+<PageLayout
+  title="Staircase Refinishing & Carpet-to-Wood Conversions"
+  description="Expert staircase refinishing in North Idaho. Carpet-to-hardwood conversions, stain matching, and custom stair work around log staircases. Free estimates from Integrity Hardwood."
+  schema={[serviceSchema]}
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services/' },
+    { label: 'Staircase Refinishing' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/staircase-hero.jpg');">
+    <div class="container">
+      <span class="tag">Staircases</span>
+      <h1>Staircase<br><em>Refinishing</em></h1>
+      <p>From carpet-to-wood conversions to custom log staircase fitting, we transform your stairs into a stunning focal point.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="services-list">
+        <div class="service-detail reveal">
+          <h3>Carpet-to-Wood Conversions</h3>
+          <p>Tired of carpeted stairs? We remove existing carpet and transform your staircase with beautiful hardwood treads and risers. We can match your existing flooring or create a complementary contrast.</p>
+        </div>
+        <div class="service-detail reveal">
+          <h3>Stair Refinishing &amp; Stain Matching</h3>
+          <p>Worn, scratched, or outdated stairs are sanded down and refinished to match your freshly refinished floors. John's expertise in color matching ensures a seamless blend between stairs and surrounding wood.</p>
+        </div>
+        <div class="service-detail reveal">
+          <h3>Custom Log Staircase Work</h3>
+          <p>North Idaho homes often feature log staircases that require expert fitting. John's meticulous approach ensures hardwood integrates beautifully with the natural contours of log construction.</p>
+        </div>
+        <div class="service-detail reveal">
+          <h3>Banister &amp; Railing Matching</h3>
+          <p>Your stair project isn't complete until every element matches. We refinish and stain banisters, railings, and newel posts to create a cohesive, finished look from top to bottom.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- [PLACEHOLDER: Staircase portfolio images] -->
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/staircase-detail-background.jpg');">
+    <div class="container" style="max-width: 800px;">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 3rem;">
+        <span class="tag">Common Questions</span>
+        <h2>Staircase <em>FAQ</em></h2>
+      </div>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details class="reveal">
+            <summary>{faq.q}</summary>
+            <div class="faq-answer"><p>{faq.a}</p></div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  .services-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+  .service-detail {
+    padding: 2.5rem;
+    border: 1px solid rgba(245,240,232,0.08);
+    background: rgba(245,240,232,0.02);
+  }
+  .service-detail h3 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+  }
+  .service-detail p {
+    font-weight: 300;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.6);
+  }
+  @media (max-width: 768px) {
+    .services-list { grid-template-columns: 1fr; }
+  }
+</style>

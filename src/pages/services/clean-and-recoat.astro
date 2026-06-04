@@ -1,0 +1,178 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+
+const serviceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Hardwood Floor Clean and Re-Coat",
+  "provider": { "@type": "HomeAndConstructionBusiness", "name": "Integrity Hardwood LLC" },
+  "areaServed": ["Coeur d'Alene, ID", "Hayden, ID", "Post Falls, ID", "Rathdrum, ID"],
+  "description": "Hardwood floor clean and re-coat service in North Idaho. Adds years of life to site-finished floors at roughly 1/3 the cost of a full refinish."
+};
+
+const faqs = [
+  { q: 'When should I clean and re-coat instead of refinishing?', a: 'If your floors have surface scratches and dulled finish but no exposed bare wood, a clean and re-coat is the right call. As long as the existing finish is still intact, we can deep-clean, lightly abrade, and add a fresh coat — extending the life of your floor without sanding to bare wood.' },
+  { q: 'How often should I have my floors re-coated?', a: 'Every 5–10 years depending on traffic. High-traffic homes (kids, dogs, lots of guests) lean toward 5 years; lower-traffic homes can stretch to 10. Re-coating before the finish wears through is what keeps you from ever needing a full refinish.' },
+  { q: 'How long does the process take?', a: 'Most clean and re-coat projects are a 1–2 day process. We deep-clean, lightly sand to give the new finish a surface to bond to, then apply a fresh coat of commercial-grade waterborne polyurethane.' },
+  { q: 'Will my house smell for days afterward?', a: 'No. We use a commercial-grade waterborne polyurethane that has very low odor and cures quickly — none of the heavy off-gassing you get with oil-based finishes.' },
+  { q: 'How much does it cost compared to a full refinish?', a: 'Roughly 1/3 the cost of a complete refinish, and a fraction of the disruption to your home. That\'s why we recommend doing it before the finish wears through to bare wood — it\'s far more cost-effective than waiting until a refinish is required.' },
+];
+
+const steps = [
+  { num: '01', title: 'Deep Clean', desc: 'Thorough cleaning to remove dirt, oils, and surface contaminants that would prevent the new finish from bonding.' },
+  { num: '02', title: 'Light Abrasion', desc: 'A light sanding to scuff the existing finish, remove minor scratches, and create a surface the new coat can grip.' },
+  { num: '03', title: 'Fresh Finish', desc: 'A fresh coat of commercial-grade waterborne polyurethane goes down — adding years of life without the smell of oil-based finishes.' },
+  { num: '04', title: 'Cure &amp; Return', desc: 'The finish cures quickly. We walk you through care instructions and you have your floors back, looking like new.' },
+];
+---
+
+<PageLayout
+  title="Hardwood Floor Clean and Re-Coat in North Idaho"
+  description="Hardwood floor clean and re-coat service in Coeur d'Alene, Hayden, and Post Falls. A 1–2 day refresh that extends your floor's life at 1/3 the cost of a full refinish."
+  schema={[serviceSchema]}
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services/' },
+    { label: 'Clean & Re-Coat' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/clean-recoat-hero.jpg');">
+    <div class="container">
+      <span class="tag">Maintenance</span>
+      <h1>Clean &amp;<br><em>Re-Coat</em></h1>
+      <p>The smart way to extend your hardwood's life. A 1–2 day refresh every 5–10 years that adds years of protection — at roughly 1/3 the cost of a full refinish.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="recoat-grid">
+        <div class="recoat-image reveal">
+          <img src="/images/clean-recoat-maintained.jpg" alt="Beautifully maintained wide-plank hardwood floor in a lived-in North Idaho home, finish intact and catching natural light" loading="lazy" />
+        </div>
+        <div class="recoat-content reveal">
+          <span class="tag">Why It Matters</span>
+          <h2>Never Sand to<br>Bare Wood <em>Again</em></h2>
+          <p>The beauty of site-finished hardwood is that if you maintain it, it rarely needs to be sanded to bare wood and completely refinished. A clean and re-coat every 5–10 years keeps the finish layer intact — preventing wear-through, scratches, and that "tired" look.</p>
+          <p>This is the maintenance step that protects the investment you already made in your floors. Skip it for too long, and you're looking at a full refinish.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/process-background.jpg');">
+    <div class="container">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 4rem;">
+        <span class="tag">Our Process</span>
+        <h2>Four Steps to a<br><em>Like-New</em> Finish</h2>
+      </div>
+      <div class="recoat-steps">
+        {steps.map((step) => (
+          <div class="recoat-step reveal">
+            <span class="step-num">{step.num}</span>
+            <h3>{step.title}</h3>
+            <p set:html={step.desc} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 800px; text-align: center;">
+      <div class="reveal">
+        <span class="tag">The Math</span>
+        <h2>1/3 the Cost.<br><em>3x</em> the Lifespan.</h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin: 1.5rem auto 0;">A clean and re-coat typically runs about a third of what a full refinish costs — and done on the 5–10 year cadence, it can keep your original site-finished floor looking new for decades without ever needing to be sanded to bare wood. It's the single highest-leverage thing you can do for your hardwood investment.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 3rem;">
+        <span class="tag">Common Questions</span>
+        <h2>Clean &amp; Re-Coat <em>FAQ</em></h2>
+      </div>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details class="reveal">
+            <summary>{faq.q}</summary>
+            <div class="faq-answer"><p>{faq.a}</p></div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CTASection
+    tag="Free Re-Coat Estimate"
+    heading="Catch It Before<br>You Need a Refinish"
+    text="If your floors look dull or are starting to show wear, a re-coat now is far cheaper than a refinish later. Free in-home estimates across Coeur d'Alene, Hayden, Post Falls, and the surrounding North Idaho area."
+    buttonText="Schedule My Estimate"
+  />
+</PageLayout>
+
+<style>
+  .recoat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+  .recoat-image {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+  .recoat-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .recoat-content .tag { margin-bottom: 1rem; display: block; }
+  .recoat-content h2 { margin-bottom: 1.5rem; }
+  .recoat-content p {
+    font-weight: 300;
+    line-height: 1.8;
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 1.25rem;
+  }
+  .recoat-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+  .recoat-step {
+    padding: 2rem;
+    border: 1px solid rgba(245,240,232,0.06);
+  }
+  .step-num {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--color-gold);
+    margin-bottom: 1rem;
+  }
+  .recoat-step h3 {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+  .recoat-step p {
+    font-weight: 300;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.6);
+  }
+  @media (max-width: 900px) {
+    .recoat-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+    .recoat-steps { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .recoat-steps { grid-template-columns: 1fr; }
+  }
+</style>

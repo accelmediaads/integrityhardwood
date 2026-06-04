@@ -1,0 +1,85 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ServiceCard from '../../components/ServiceCard.astro';
+import CTASection from '../../components/CTASection.astro';
+
+const services = [
+  {
+    tag: 'Installation',
+    title: 'Custom Hardwood Installation',
+    description: 'Site-finished solid hardwood in five custom styles — smooth, hand-scraped, circle-sawn, wire-brushed, or cerused. 8+ wood species including locally-milled Fir and Larch.',
+    href: '/services/hardwood-installation/',
+  },
+  {
+    tag: 'Restoration',
+    title: 'Hardwood Refinishing',
+    description: 'Sanding, staining, and finishing — restoring worn, damaged, or dated hardwood floors to their original beauty. German Lagler equipment, nearly dustless process.',
+    href: '/services/hardwood-refinishing/',
+  },
+  {
+    tag: 'Maintenance',
+    title: 'Clean & Re-Coat',
+    description: 'A 1–2 day refresh every 5–10 years that extends your floor’s life — at roughly 1/3 the cost of a full refinish. Commercial-grade waterborne polyurethane that won’t stink up your home.',
+    href: '/services/clean-and-recoat/',
+  },
+  {
+    tag: 'Staircases',
+    title: 'Staircase Refinishing',
+    description: 'Carpet-to-wood conversions, custom stair work around log staircases, and expert stain matching on banisters and railings.',
+    href: '/services/staircase-refinishing/',
+  },
+  {
+    tag: 'Repair',
+    title: 'Floor Repair & Maintenance',
+    description: 'Board replacement, scratch repair, water damage restoration, and maintenance coats to extend the life of your floors.',
+    href: '/services/floor-repair/',
+  },
+];
+---
+
+<PageLayout
+  title="Hardwood Flooring Services"
+  description="Professional hardwood floor refinishing, installation, staircase work, and repair in North Idaho. Owner-operated quality from Integrity Hardwood LLC."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Services' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/lifecycle-background.jpg');">
+    <div class="container">
+      <span class="tag">Our Services</span>
+      <h1>Expert Hardwood<br>Floor <em>Services</em></h1>
+      <p>From custom installation to refinish, re-coat, staircase work, and repair — Integrity Hardwood handles every stage of your hardwood's life. John leads the team on every project, with NWFA-standard quality on every job.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="grid-2 services-list">
+        {services.map((service) => (
+          <div class="reveal">
+            <ServiceCard {...service} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/services-approach-background.jpg');">
+    <div class="container">
+      <div class="approach reveal" style="max-width: 700px; margin: 0 auto; text-align: center;">
+        <span class="tag">Our Approach</span>
+        <h2 style="margin: 1rem 0 1.5rem;">Quality Over <em>Quantity</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin: 0 auto;">John leads every project from the first walk-through to the final coat. He sets the standard, hand-picks the team and the materials, and personally inspects the work — so quality stays consistent on every floor we build. We only use professional-grade finish systems from Arboritec, Procoat, Loba, and Odie's Oil.</p>
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  .services-list { gap: 2.5rem; }
+</style>

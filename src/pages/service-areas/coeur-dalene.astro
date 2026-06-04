@@ -1,0 +1,60 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+---
+
+<PageLayout
+  title="Hardwood Floor Refinishing in Coeur d'Alene, Idaho"
+  description="Professional hardwood floor refinishing and installation in Coeur d'Alene, Idaho. Integrity Hardwood LLC serves the greater CDA area with expert craftsmanship. Free estimates."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Service Areas' },
+    { label: "Coeur d'Alene" },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/service-area-background.jpg');">
+    <div class="container">
+      <span class="tag">Service Area</span>
+      <h1>Hardwood Flooring in<br><em>Coeur d'Alene</em></h1>
+      <p>Serving the heart of North Idaho with expert hardwood floor refinishing, installation, staircase work, and repair.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="reveal">
+        <h2>Your Local Hardwood Floor <em>Expert</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.7); margin: 1.5rem 0;">Coeur d'Alene homeowners deserve hardwood flooring that reflects the beauty of their lakeside community. Integrity Hardwood LLC is proud to serve the CDA area with master-craftsman-led hardwood floor services. Whether you're restoring original hardwood in a historic downtown home or installing new flooring in a lakefront property, John and his team bring the same level of craftsmanship and care to every project.</p>
+      </div>
+
+      <div class="services-links reveal" style="margin-top: 3rem;">
+        <h3 style="margin-bottom: 1.5rem;">Services Available in Coeur d'Alene</h3>
+        <div class="grid-2">
+          <a href="/services/hardwood-refinishing/" class="card">
+            <div class="card__tag">Restoration</div>
+            <div class="card__title">Hardwood Refinishing</div>
+          </a>
+          <a href="/services/hardwood-installation/" class="card">
+            <div class="card__tag">Installation</div>
+            <div class="card__title">Custom Installation</div>
+          </a>
+          <a href="/services/staircase-refinishing/" class="card">
+            <div class="card__tag">Staircases</div>
+            <div class="card__title">Staircase Refinishing</div>
+          </a>
+          <a href="/services/floor-repair/" class="card">
+            <div class="card__tag">Repair</div>
+            <div class="card__title">Floor Repair</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CTASection
+    heading="Ready to Transform Your<br>CDA <em>Floors?</em>"
+    text="Schedule your free in-home estimate in Coeur d'Alene. We'll assess your floors and show you exactly what's possible."
+  />
+</PageLayout>

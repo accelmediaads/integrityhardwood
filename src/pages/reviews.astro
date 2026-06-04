@@ -1,0 +1,134 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import TestimonialCard from '../components/TestimonialCard.astro';
+import CTASection from '../components/CTASection.astro';
+
+const reviewSchema = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "name": "Integrity Hardwood LLC",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "4.9",
+    "reviewCount": "39",
+    "bestRating": "5"
+  },
+  "review": [
+    {
+      "@type": "Review",
+      "author": { "@type": "Person", "name": "Paulette F." },
+      "reviewRating": { "@type": "Rating", "ratingValue": "5" },
+      "reviewBody": "John Sandford did an outstanding job refinishing and integrating our new oak floors into our existing oak floors. His quality of work was impeccable."
+    },
+    {
+      "@type": "Review",
+      "author": { "@type": "Person", "name": "Debbie K." },
+      "reviewRating": { "@type": "Rating", "ratingValue": "5" },
+      "reviewBody": "This is the person you will want to do your wood floors! We had our maple floors refinished and stained a different color. They look beautiful."
+    },
+    {
+      "@type": "Review",
+      "author": { "@type": "Person", "name": "Maren" },
+      "reviewRating": { "@type": "Rating", "ratingValue": "5" },
+      "reviewBody": "John at Integrity Hardwood is the real deal. He is an artist with wood floors."
+    },
+  ]
+};
+
+const reviews = [
+  { quote: "John Sandford did an outstanding job refinishing and integrating our new oak floors into our existing oak floors, totaling approximately 1600 square feet. The floor went from an older, dated looking wood floor to a beautiful, darker, contemporary and updated oak floor. He also transformed our stairs and platform from carpet into wood. John's quality of work was impeccable. He was neat, punctual, and pleasant to work with and is a perfectionist when it comes to his work.", author: "Paulette F." },
+  { quote: "John installed 2 new sets of stairs for us and they came out beautifully. The stairs had been carpeted so he had to match the existing wood on the banister. He worked on it until we were happy with the match. He also did a perfect job on the installation.", author: "Staircase Customer" },
+  { quote: "This is the person you will want to do your wood floors! John was very professional and he started and finished the job exactly as stated. We had our maple floors refinished and stained a different color. We are thrilled. They look beautiful.", author: "Debbie K.", location: "Coeur d'Alene" },
+  { quote: "Professional, highly skilled, meticulous, outstanding craftsmanship and truly holds up to company name. We chose John out of 3 estimates; he installed hickory flooring throughout and we could not be happier.", author: "Danielle B." },
+  { quote: "First class. Has the experience to handle any job. Did a difficult refinish of existing maple floor plus installation of new maple flooring in two other levels. Oil finish turned out great.", author: "Phil" },
+  { quote: "We had a wonderful experience with John and were so happy to have found him! Our floors are exactly what we had hoped for! John worked hard and was enthusiastic about the job.", author: "Kelli" },
+  { quote: "John Sanford was absolutely fantastic. He is the ultimate professional flooring contractor. His skill in fitting the hardwood around the log staircase was excellent. He was quite meticulous in his selection of color and pattern of the hardwood and the finished product was simply gorgeous.", author: "Jayne" },
+  { quote: "John at Integrity Hardwood is the real deal. From start to finish, every detail was communicated and he followed through on every item of the bid. He was prompt and on schedule every day, finishing the project slightly ahead of schedule even when we added more work for him at the last minute. He is an artist with wood floors.", author: "Maren" },
+];
+---
+
+<PageLayout
+  title="Customer Reviews — 4.9 Stars Across 39+ Reviews"
+  description="Read what our customers say about Integrity Hardwood LLC. 4.9 stars across 39+ reviews. Professional hardwood floor refinishing and installation in North Idaho."
+  schema={[reviewSchema]}
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Reviews' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/testimonial-background.jpg');">
+    <div class="container">
+      <span class="tag">Client Testimonials</span>
+      <h1>What Our Clients <em>Say</em></h1>
+      <div class="rating-display">
+        <div class="stars">
+          {Array.from({ length: 5 }).map(() => (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#C4A265"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>
+          ))}
+        </div>
+        <p class="rating-text">4.9 Stars &middot; 39+ Reviews</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="reviews-grid">
+        {reviews.map((review) => (
+          <div class="reveal">
+            <TestimonialCard {...review} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/reviews-cta-background.jpg'); text-align: center;">
+    <div class="container" style="max-width: 600px;">
+      <div class="reveal">
+        <span class="tag">See More Reviews</span>
+        <h2 style="margin: 1rem 0 1.5rem;">Find Us <em>Online</em></h2>
+        <p style="font-weight: 300; line-height: 1.7; color: rgba(245,240,232,0.6); margin-bottom: 2rem;">Read more reviews on our profiles across the web.</p>
+        <div class="review-links">
+          <a href="https://facebook.com/IntegrityHardwoodLLC" target="_blank" rel="noopener noreferrer" class="btn btn--outline">Facebook</a>
+          <!-- [PLACEHOLDER: Google Business Profile link, HomeAdvisor link, Houzz link] -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  .rating-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .stars { display: flex; gap: 0.25rem; }
+  .rating-text {
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: rgba(245,240,232,0.6);
+  }
+  .reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem;
+  }
+  .review-links {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 768px) {
+    .reviews-grid { grid-template-columns: 1fr; }
+  }
+</style>

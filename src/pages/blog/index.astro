@@ -1,0 +1,86 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => new Date(b.data.date).valueOf() - new Date(a.data.date).valueOf()
+);
+---
+
+<PageLayout
+  title="Hardwood Flooring Blog — Tips & Guides"
+  description="Expert hardwood flooring tips, guides, and insights from North Idaho craftsman John Sandford. Learn about refinishing, installation, maintenance, and more."
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Blog' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/sustainability-background.jpg');">
+    <div class="container">
+      <span class="tag">Insights &amp; Guides</span>
+      <h1>Hardwood<br>Flooring <em>Blog</em></h1>
+      <p>Expert advice on caring for, refinishing, and installing hardwood floors in North Idaho.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width: 900px;">
+      {posts.length > 0 ? (
+        <div class="blog-grid">
+          {posts.map((post) => (
+            <a href={`/blog/${post.slug}/`} class="blog-card reveal">
+              <div class="blog-card-content">
+                <span class="tag">{post.data.category || 'Guide'}</span>
+                <h2>{post.data.title}</h2>
+                <p>{post.data.description}</p>
+                <div class="blog-meta">
+                  <time datetime={post.data.date}>{new Date(post.data.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</time>
+                  {post.data.readTime && <span>&middot; {post.data.readTime}</span>}
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div style="text-align: center;" class="reveal">
+          <p style="color: rgba(245,240,232,0.5);">Blog posts coming soon. Check back for expert hardwood flooring tips and guides.</p>
+        </div>
+      )}
+    </div>
+  </section>
+</PageLayout>
+
+<style>
+  .blog-grid { display: flex; flex-direction: column; gap: 2rem; }
+  .blog-card {
+    display: block;
+    padding: 2.5rem;
+    border: 1px solid rgba(245,240,232,0.08);
+    background: rgba(245,240,232,0.02);
+    transition: all 0.3s ease;
+  }
+  .blog-card:hover {
+    border-color: var(--color-gold);
+    background: rgba(196,162,101,0.04);
+  }
+  .blog-card .tag { margin-bottom: 0.75rem; display: block; }
+  .blog-card h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    line-height: 1.3;
+  }
+  .blog-card p {
+    font-weight: 300;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.6);
+    margin-bottom: 1.5rem;
+  }
+  .blog-meta {
+    font-size: 0.8rem;
+    color: rgba(245,240,232,0.35);
+    display: flex;
+    gap: 0.5rem;
+  }
+</style>

@@ -1,0 +1,94 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  ogImage?: string;
+  type?: string;
+  schema?: object | object[];
+}
+
+const {
+  title,
+  description,
+  canonical = Astro.url.href,
+  ogImage = '/images/hero.jpg',
+  type = 'website',
+  schema,
+} = Astro.props;
+
+const siteName = 'Integrity Hardwood LLC';
+const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
+
+const localBusinessSchema = {
+  "@context": "https://schema.org",
+  "@type": "HomeAndConstructionBusiness",
+  "name": "Integrity Hardwood LLC",
+  "owner": {
+    "@type": "Person",
+    "name": "John Sandford"
+  },
+  "telephone": "(208) 596-6758",
+  "url": "https://integrity-hardwood.com",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Hayden",
+    "addressRegion": "ID",
+    "postalCode": "83835",
+    "addressCountry": "US"
+  },
+  "areaServed": [
+    "Coeur d'Alene", "Hayden", "Hayden Lake", "Post Falls",
+    "Rathdrum", "Dalton Gardens", "Athol", "Spirit Lake", "Hauser"
+  ],
+  "openingHoursSpecification": {
+    "@type": "OpeningHoursSpecification",
+    "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "opens": "07:00",
+    "closes": "18:00"
+  },
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "4.9",
+    "reviewCount": "39"
+  },
+  "priceRange": "$$"
+};
+
+const schemas = [localBusinessSchema];
+if (schema) {
+  if (Array.isArray(schema)) {
+    schemas.push(...schema);
+  } else {
+    schemas.push(schema);
+  }
+}
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+
+<!-- Open Graph -->
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={type} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={new URL(ogImage, Astro.site).href} />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content="en_US" />
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={new URL(ogImage, Astro.site).href} />
+
+<!-- Geo -->
+<meta name="geo.region" content="US-ID" />
+<meta name="geo.placename" content="Hayden, Idaho" />
+
+<!-- JSON-LD Structured Data -->
+{schemas.map((s) => (
+  <script type="application/ld+json" set:html={JSON.stringify(s)} />
+))}

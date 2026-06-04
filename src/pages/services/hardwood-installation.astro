@@ -1,0 +1,294 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CTASection from '../../components/CTASection.astro';
+
+const serviceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Custom Hardwood Floor Installation",
+  "provider": { "@type": "HomeAndConstructionBusiness", "name": "Integrity Hardwood LLC" },
+  "areaServed": ["Coeur d'Alene, ID", "Hayden, ID", "Post Falls, ID", "Rathdrum, ID"],
+  "description": "Custom hardwood floor installation in North Idaho. Site-finished, prefinished, and engineered hardwood flooring."
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "What is the difference between site-finished and prefinished hardwood?", "acceptedAnswer": { "@type": "Answer", "text": "Site-finished floors are sanded, stained, and sealed on-site after installation, giving you unlimited custom color options and a seamless appearance. Prefinished floors come with the finish already applied at the factory, meaning faster installation but more limited color choices." }},
+    { "@type": "Question", "name": "How long does hardwood installation take?", "acceptedAnswer": { "@type": "Answer", "text": "Installation typically takes 2-5 days depending on square footage and complexity. Site-finished floors require additional time for sanding, staining, and sealing." }},
+    { "@type": "Question", "name": "What wood species do you recommend?", "acceptedAnswer": { "@type": "Answer", "text": "Oak remains the most popular choice for its durability and grain character. Hickory is excellent for high-traffic areas. Maple offers a cleaner, more contemporary look. We'll recommend the best species based on your lifestyle and aesthetic preferences." }},
+  ]
+};
+
+const faqs = [
+  { q: 'What is the difference between site-finished and prefinished hardwood?', a: 'Site-finished floors are sanded, stained, and sealed on-site after installation, giving you unlimited custom color options and a seamless appearance. Prefinished floors come with the finish already applied at the factory, meaning faster installation but more limited color choices.' },
+  { q: 'How long does hardwood installation take?', a: 'Installation typically takes 2-5 days depending on square footage and complexity. Site-finished floors require additional time for sanding, staining, and sealing.' },
+  { q: 'What wood species do you recommend?', a: 'Oak remains the most popular choice for its durability and grain character. Hickory is excellent for high-traffic areas. Maple offers a cleaner, more contemporary look. We\'ll recommend the best species based on your lifestyle and aesthetic preferences.' },
+  { q: 'Do you install engineered hardwood?', a: 'Yes. Engineered hardwood is an excellent option for areas with concrete subfloors or where moisture stability is a concern. We install all types of engineered hardwood flooring.' },
+];
+---
+
+<PageLayout
+  title="Custom Hardwood Floor Installation in North Idaho"
+  description="Expert hardwood floor installation in Coeur d'Alene, Hayden, and Post Falls. Site-finished, prefinished, and engineered hardwood by John Sandford. Free estimates."
+  schema={[serviceSchema, faqSchema]}
+>
+  <Breadcrumbs items={[
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/services/' },
+    { label: 'Hardwood Installation' },
+  ]} />
+
+  <section class="page-hero has-bg-image" style="background-image: url('/images/custom-floors-hero.jpg');">
+    <div class="container">
+      <span class="tag">Installation</span>
+      <h1>Custom Hardwood<br><em>Installation</em></h1>
+      <p>From locally-milled Fir and Larch to character-grade Hickory and Walnut — every installation is precision-crafted in five custom finish styles. Smooth, hand-scraped, sawn, wire-brushed, or cerused. Your floor, your style.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 4rem;">
+        <span class="tag">Five Custom Finish Styles</span>
+        <h2>Your Floor, <em>Your Style</em></h2>
+        <p style="font-weight: 300; line-height: 1.7; color: rgba(245,240,232,0.65); max-width: 600px; margin: 1.5rem auto 0;">Every floor we install is site-finished — sanded, stained, and sealed on-site for unlimited color options, seamless board-to-board transitions, and a truly custom result. Pick your texture, pick your species, pick your sheen.</p>
+      </div>
+
+      <div class="style-grid">
+        <div class="style-card reveal">
+          <div class="style-image"><img src="/images/style-smooth.jpg" alt="Smooth site-finished hardwood floor" loading="lazy" /></div>
+          <div class="style-body">
+            <span class="tag">01</span>
+            <h3>Smooth Site-Finished</h3>
+            <p>The most refined option. Sanded meticulously flat on-site, then stained and sealed for a perfectly smooth, seamless surface — no beveled edges, no v-grooves, nothing to catch dirt or trap dust.</p>
+          </div>
+        </div>
+
+        <div class="style-card reveal">
+          <div class="style-image"><img src="/images/style-hand-scraped.jpg" alt="Hand-scraped hardwood floor with rustic texture" loading="lazy" /></div>
+          <div class="style-body">
+            <span class="tag">02</span>
+            <h3>Hand-Scraped</h3>
+            <p>Old-world character, applied by hand. Light or deep scrapes, your call — creates a textured, aged, worn appearance that hides scratches and dents because it already looks lived-in.</p>
+          </div>
+        </div>
+
+        <div class="style-card reveal">
+          <div class="style-image"><img src="/images/style-sawn.jpg" alt="Circle-sawn wide-plank hardwood floor showing saw-mark texture" loading="lazy" /></div>
+          <div class="style-body">
+            <span class="tag">03</span>
+            <h3>Circle, Band &amp; Skip Sawn</h3>
+            <p>The natural saw marks left by the mill — circular, straight band, or partially-smoothed skip-sawn. Often milled from local Fir and Larch. Rugged, regional, and authentic to the Inland Northwest.</p>
+          </div>
+        </div>
+
+        <div class="style-card reveal">
+          <div class="style-image"><img src="/images/style-wire-brushed.jpg" alt="Wire-brushed hardwood floor with raised grain texture" loading="lazy" /></div>
+          <div class="style-body">
+            <span class="tag">04</span>
+            <h3>Wire-Brushed</h3>
+            <p>The soft grain is brushed out to leave the hard summer-wood raised. The result is a tactile, rich, almost three-dimensional grain pattern. Works beautifully on Red Oak, White Oak, Ash, Elm, Douglas Fir, and Hickory.</p>
+          </div>
+        </div>
+
+        <div class="style-card reveal">
+          <div class="style-image"><img src="/images/style-cerused.jpg" alt="Cerused dark-stained hardwood floor with white grain highlights" loading="lazy" /></div>
+          <div class="style-body">
+            <span class="tag">05</span>
+            <h3>Cerused</h3>
+            <p>A contrasting paste worked into the open grain — leaving the grain valleys glowing pale against the darker wood. Old-world meets modern. Transforms even the simplest oak floor into something dramatic.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--dark species-section">
+    <div class="container">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 3rem;">
+        <span class="tag">Wood Species</span>
+        <h2>Eight Woods. <em>Endless Combinations</em>.</h2>
+        <p style="font-weight: 300; line-height: 1.7; color: rgba(245,240,232,0.65); max-width: 600px; margin: 1.5rem auto 0;">Each species has its own grain, color, and personality. We work with domestic hardwoods plus locally-milled Inland Northwest species.</p>
+      </div>
+
+      <div class="species-grid">
+        <div class="species-tile reveal">
+          <img src="/images/species-oak.jpg" alt="Red and white oak hardwood floor" loading="lazy" />
+          <div class="species-label"><strong>Red &amp; White Oak</strong><span>Classic, durable, iconic grain</span></div>
+        </div>
+        <div class="species-tile reveal">
+          <img src="/images/species-hickory.jpg" alt="Hickory hardwood floor with character grain" loading="lazy" />
+          <div class="species-label"><strong>Hickory</strong><span>Bold color variation, character knots</span></div>
+        </div>
+        <div class="species-tile reveal">
+          <img src="/images/species-walnut.jpg" alt="Walnut hardwood floor with rich chocolate tones" loading="lazy" />
+          <div class="species-label"><strong>Walnut</strong><span>Rich chocolate, sophisticated</span></div>
+        </div>
+        <div class="species-tile reveal">
+          <img src="/images/species-maple.jpg" alt="Maple hardwood floor with fine clean grain" loading="lazy" />
+          <div class="species-label"><strong>Maple</strong><span>Pale, clean, modern</span></div>
+        </div>
+        <div class="species-tile reveal">
+          <img src="/images/species-fir.jpg" alt="Locally milled Douglas Fir hardwood floor with vertical grain" loading="lazy" />
+          <div class="species-label"><strong>Douglas Fir</strong><span>Locally milled, regional</span></div>
+        </div>
+        <div class="species-tile reveal">
+          <img src="/images/species-larch.jpg" alt="Locally milled Larch hardwood floor" loading="lazy" />
+          <div class="species-label"><strong>Larch</strong><span>Inland Northwest specialty</span></div>
+        </div>
+      </div>
+      <p class="species-extras reveal">Also working with: <em>Ash &middot; Elm &middot; Cherry</em> &middot; plus exotic species on request.</p>
+    </div>
+  </section>
+
+  <section class="section section--dark has-bg-image" style="background-image: url('/images/installation-seamless-background.jpg');">
+    <div class="container" style="max-width: 700px; text-align: center;">
+      <div class="reveal">
+        <span class="tag">Why Site-Finished?</span>
+        <h2>The Case for<br>Custom <em>Finishing</em></h2>
+        <p style="font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); margin: 1.5rem auto 0;">Site-finished floors allow complete control over color, sheen, and character. Unlike prefinished planks where beveled edges collect dirt and create visual lines, site-finished floors are sanded flat after installation — creating one continuous, seamless surface that looks and feels like a single piece of wood.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- [PLACEHOLDER: Installation gallery] -->
+
+  <section class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="section-header reveal" style="text-align: center; margin-bottom: 3rem;">
+        <span class="tag">Common Questions</span>
+        <h2>Installation <em>FAQ</em></h2>
+      </div>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details class="reveal">
+            <summary>{faq.q}</summary>
+            <div class="faq-answer"><p>{faq.a}</p></div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CTASection />
+</PageLayout>
+
+<style>
+  /* Five custom style cards — single row on desktop, stacked on smaller screens */
+  .style-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1.5rem;
+  }
+  @media (max-width: 1100px) {
+    .style-grid { grid-template-columns: repeat(2, 1fr); gap: 2rem; }
+    .style-grid > :nth-child(5) { grid-column: 1 / -1; max-width: calc(50% - 1rem); margin: 0 auto; }
+  }
+  @media (max-width: 600px) {
+    .style-grid { grid-template-columns: 1fr; }
+    .style-grid > :nth-child(5) { max-width: 100%; }
+  }
+  .style-card {
+    border: 1px solid rgba(245,240,232,0.08);
+    background: rgba(245,240,232,0.02);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.4s ease, border-color 0.3s ease;
+  }
+  .style-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(196, 162, 101, 0.25);
+  }
+  .style-image {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+  .style-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+  .style-card:hover .style-image img { transform: scale(1.04); }
+  .style-body { padding: 1.75rem; }
+  .style-body .tag {
+    display: inline-block;
+    margin-bottom: 1rem;
+    color: var(--color-gold);
+    font-weight: 700;
+    letter-spacing: 0.15em;
+  }
+  .style-body h3 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    margin-bottom: 0.85rem;
+  }
+  .style-body p {
+    font-weight: 300;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.65);
+  }
+
+  /* Wood species lineup */
+  .species-section { padding: 6rem 0; }
+  .species-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  @media (max-width: 1100px) {
+    .species-grid { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  }
+  @media (max-width: 600px) {
+    .species-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .species-tile {
+    overflow: hidden;
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border: 1px solid rgba(245,240,232,0.06);
+  }
+  .species-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .species-tile:hover img { transform: scale(1.05); }
+  .species-label {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1rem;
+    background: linear-gradient(to top, rgba(26,22,18,0.92), transparent);
+  }
+  .species-label strong {
+    display: block;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: var(--color-cream);
+    margin-bottom: 0.25rem;
+  }
+  .species-label span {
+    font-size: 0.75rem;
+    font-weight: 300;
+    color: rgba(245,240,232,0.7);
+  }
+  .species-extras {
+    text-align: center;
+    margin-top: 3rem;
+    font-weight: 300;
+    font-size: 0.95rem;
+    color: rgba(245,240,232,0.55);
+  }
+  .species-extras em {
+    color: var(--color-gold);
+    font-style: normal;
+    font-weight: 500;
+  }
+</style>
