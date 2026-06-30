@@ -8,79 +8,84 @@ const serviceSchema = {
   "@type": "Service",
   "name": "Professional Hardwood Floor Finishes",
   "provider": { "@type": "HomeAndConstructionBusiness", "name": "Integrity Hardwood LLC" },
-  "description": "Five professional hardwood floor finish systems offered by Integrity Hardwood: Arboritec Avenue, Procoat H2Oil HD, Loba Impact Oil, Odie's Oil, and Loba Invisible Protect A.T."
+  "description": "Hardwood floor finish options from Integrity Hardwood: oil-based polyurethane, water-based polyurethane, Swedish conversion varnish, and penetrating and hardwax oils — with the pros and cons of each."
 };
 
 const finishes = [
   {
-    name: 'Arboritec Avenue',
-    image: '/images/finish-arboritec-avenue.jpg',
-    tag: 'Waterborne · Ceramic-Fortified',
-    description: 'A ceramic-fortified, commercial-grade 2-component waterborne polyurethane. Penetrates the surface and chemically bonds to the wood, with ceramic silica acting like atomic rebar inside the coating.',
-    bullets: [
-      'Low odor, low VOC',
-      '100% polyurethane',
-      'Fully cures in 72 hours',
-      'Will not amber with time',
-      'Excellent scratch resistance',
-    ],
-    bestFor: 'High-traffic homes that want maximum durability without sacrificing the wood\'s natural color over time.',
-  },
-  {
-    name: 'Procoat H2Oil HD',
+    name: 'Oil-Based Polyurethane',
     image: '/images/finish-h2oil.jpg',
-    tag: 'Oil-Modified Waterborne',
-    description: 'An oil-modified waterborne finish that self-crosslinks when exposed to oxygen. Gives you the depth, clarity, and warm amber tone of an oil-based polyurethane — without the strong smell or 30-day cure.',
-    bullets: [
-      'Cures in about 1 week',
-      'Warm amber tone (vs. clear waterborne)',
+    tag: 'Traditional · Warm Amber',
+    description: 'The classic, time-tested floor finish. A solvent-based polyurethane that builds a hard protective film on top of the wood and lends a warm, amber glow that deepens over the years.',
+    pros: [
+      'Rich, warm amber tone with real depth',
+      'Very durable, hard-wearing film',
+      'Lower material cost',
+      'Time-tested and straightforward to recoat',
+    ],
+    cons: [
+      'Strong odor and higher VOCs during application',
+      'Long cure time — full hardness in 2–4 weeks',
+      'Ambers over time — not ideal for white, gray, or very light floors',
+      'Longer dry time between coats',
+    ],
+    bestFor: 'Traditional oak floors and homeowners who want that warm, classic hardwood glow.',
+  },
+  {
+    name: 'Water-Based Polyurethane',
+    image: '/images/finish-arboritec-avenue.jpg',
+    tag: 'Clear · Fast-Drying',
+    description: 'A modern polyurethane that dries crystal clear and stays true to the wood\'s natural color. Builds a tough protective film like oil-based — without the amber shift, the smell, or the long cure.',
+    pros: [
+      'Dries clear and stays color-true — won\'t yellow',
       'Low odor, low VOC',
-      'Single component — nothing wasted',
-      'Residential, commercial, sport flooring',
+      'Fast drying and curing — back to normal sooner',
+      'Ideal for white, gray, and light-stained floors',
     ],
-    bestFor: 'Homeowners who want the warm amber look of traditional oil-based finishes without the long cure time and smell.',
+    cons: [
+      'Typically higher material cost',
+      'Slightly less of the warm depth oil-based gives',
+      'Can raise the grain — rewards skilled application',
+    ],
+    bestFor: 'Light, white, or gray floors and busy households that need a fast, clean turnaround.',
   },
   {
-    name: 'Loba Impact Oil',
-    image: '/images/finish-loba-impact-oil.jpg',
-    tag: 'German Penetrating Oil',
-    description: 'A 2-component, 100% solids penetrating oil finish made in Germany. Saturates the wood fibers and molecularly bonds with the wood — protecting from within rather than forming a plastic layer on top.',
-    bullets: [
-      '100% solids, no solvents, no VOCs',
-      '17 intermixable colors',
-      'Natural low-sheen, hand-rubbed appearance',
-      'Easily spot-repaired and maintained',
-      'Used in restaurants and museums',
-    ],
-    bestFor: 'Custom-color floors and high-traffic commercial spaces where the wood\'s natural texture should stay visible.',
-  },
-  {
-    name: 'Odie\'s Oil',
-    image: '/images/finish-odies-oil.jpg',
-    tag: 'All-Natural Hard-Wax Oil',
-    description: 'An all-natural hard-wax oil finish that uses nature\'s finest oils and waxes to molecularly bond with the wood. No solvents, no chemicals, no driers — and 100% food safe.',
-    bullets: [
-      '100% food safe — no solvents or VOCs',
-      'Hand-rubbed, natural appearance',
-      'Easily spot-repaired',
-      'Stabilizes even the widest planks',
-      'Natural UV inhibitors',
-    ],
-    bestFor: 'Kitchens, dining areas, and anyone who wants a completely natural finish with no synthetic chemicals.',
-  },
-  {
-    name: 'Loba Invisible Protect A.T.',
+    name: 'Swedish Finish (Conversion Varnish)',
     image: '/images/finish-loba-invisible.jpg',
-    tag: 'Virtually Invisible Coating',
-    description: 'A 2-component waterborne polyurethane that leaves no visible film on the floor — yet offers full commercial-grade protection. The only finish in the world that achieves this "raw but protected" look.',
-    bullets: [
-      'Only finish to truly give the raw look of wood',
-      'Commercial-grade durability',
-      'Fast drying and curing',
-      'Built-in UV inhibitors',
-      'Low odor, low VOC',
+    tag: 'Maximum Durability',
+    description: 'An acid-cured conversion varnish — one of the hardest, most durable site finishes available. Prized for its exceptional toughness and beautiful clarity in high-traffic and commercial settings.',
+    pros: [
+      'Extremely hard and durable — top-tier wear resistance',
+      'Excellent chemical and scratch resistance',
+      'Beautiful clarity and depth',
+      'Long-proven in gyms, dance floors, and commercial spaces',
     ],
-    bestFor: 'Floors where the wood should look completely natural and unfinished — but still need real-world protection.',
+    cons: [
+      'Very strong odor and high VOCs during application',
+      'Requires experienced application and good ventilation',
+      'Home must be vacated while it applies and cures',
+      'Harder to spot-repair than oils',
+    ],
+    bestFor: 'High-traffic homes and commercial floors that demand the most durable finish available.',
+  },
+  {
+    name: 'Penetrating & Hardwax Oils',
+    image: '/images/finish-odies-oil.jpg',
+    tag: 'Natural · Matte',
+    description: 'Rather than forming a film on top, these soak into the wood and harden from within — protecting from the inside out. The result is a natural, low-sheen, hand-rubbed look that shows off the wood\'s texture.',
+    pros: [
+      'Natural, matte, hand-rubbed appearance',
+      'Shows the wood\'s true texture and character',
+      'Easily spot-repaired and recoated — no full re-sand',
+      'Many low-VOC and food-safe options',
+    ],
+    cons: [
+      'Needs periodic re-oiling to stay protected',
+      'Less surface scratch resistance than a poly film',
+      'More sensitive to standing water and harsh cleaners',
+      'Longer, more involved initial application',
+    ],
+    bestFor: 'Natural-look floors, wide-plank installs, and anyone who wants an easily maintained, low-sheen finish.',
   },
 ];
 
@@ -93,8 +98,8 @@ const faqs = [
 ---
 
 <PageLayout
-  title="Hardwood Floor Finishes — Arboritec, Loba, Odie's Oil & More"
-  description="Five professional hardwood floor finishes offered by Integrity Hardwood: Arboritec Avenue, Procoat H2Oil HD, Loba Impact Oil, Odie's Oil, and Loba Invisible Protect A.T."
+  title="Hardwood Floor Finish Options — Pros & Cons of Each"
+  description="The four hardwood floor finish families Integrity Hardwood offers — oil-based polyurethane, water-based polyurethane, Swedish conversion varnish, and penetrating and hardwax oils — with the pros and cons of each."
   schema={[serviceSchema]}
 >
   <Breadcrumbs items={[
@@ -107,7 +112,7 @@ const faqs = [
     <div class="container">
       <span class="tag">Professional Finishes</span>
       <h1>Protecting Your<br><em>Investment</em></h1>
-      <p>Five professional finish systems. Five different looks, lifespans, and feels. We pick the right one for your home, your wood, and your life.</p>
+      <p>Four finish families, each with its own look, lifespan, and feel. We walk you through the trade-offs and pick the right one for your home, your wood, and your life.</p>
     </div>
   </section>
 
@@ -123,9 +128,16 @@ const faqs = [
               <span class="tag">{finish.tag}</span>
               <h2>{finish.name}</h2>
               <p>{finish.description}</p>
-              <ul class="finish-bullets">
-                {finish.bullets.map((b) => <li>{b}</li>)}
-              </ul>
+              <div class="finish-proscons">
+                <div class="finish-pros">
+                  <h4>Pros</h4>
+                  <ul>{finish.pros.map((b) => <li>{b}</li>)}</ul>
+                </div>
+                <div class="finish-cons">
+                  <h4>Cons</h4>
+                  <ul>{finish.cons.map((b) => <li>{b}</li>)}</ul>
+                </div>
+              </div>
               <p class="finish-best-for"><strong>Best for:</strong> {finish.bestFor}</p>
             </div>
           </div>
@@ -194,26 +206,47 @@ const faqs = [
     color: rgba(245,240,232,0.7);
     margin-bottom: 1.25rem;
   }
-  .finish-bullets {
+  .finish-proscons {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.5rem 1.5rem;
+    gap: 1.5rem 2rem;
     margin: 1.25rem 0 1.5rem;
+  }
+  .finish-proscons h4 {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    margin-bottom: 0.6rem;
+    letter-spacing: 0.02em;
+  }
+  .finish-pros h4 { color: var(--color-gold); }
+  .finish-cons h4 { color: rgba(245,240,232,0.5); }
+  .finish-proscons ul {
     padding: 0;
     list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
   }
-  .finish-bullets li {
+  .finish-proscons li {
     font-size: 0.85rem;
     font-weight: 300;
     color: rgba(245,240,232,0.6);
-    padding-left: 1rem;
+    padding-left: 1.1rem;
     position: relative;
+    line-height: 1.45;
   }
-  .finish-bullets li::before {
-    content: '·';
+  .finish-pros li::before {
+    content: '+';
     position: absolute;
     left: 0;
     color: var(--color-gold);
+    font-weight: 700;
+  }
+  .finish-cons li::before {
+    content: '–';
+    position: absolute;
+    left: 0;
+    color: rgba(245,240,232,0.4);
     font-weight: 700;
   }
   .finish-best-for {
@@ -233,6 +266,6 @@ const faqs = [
       gap: 2rem;
     }
     .finish-card--reverse .finish-image { order: 0; }
-    .finish-bullets { grid-template-columns: 1fr; }
+    .finish-proscons { grid-template-columns: 1fr; }
   }
 </style>
