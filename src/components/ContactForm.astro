@@ -1,8 +1,11 @@
-<form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="contact-form">
-  <input type="hidden" name="form-name" value="contact" />
-  <p class="hidden" aria-hidden="true">
-    <label>Don't fill this out: <input name="bot-field" /></label>
-  </p>
+<form id="contact-form" class="contact-form" novalidate>
+  <!-- Web3Forms hidden fields -->
+  <input type="hidden" name="access_key" value="8deb2a72-a3f2-4b58-8fd9-93c91a0d3b01" />
+  <input type="hidden" name="subject" value="New Estimate Request — Integrity Hardwood LLC" />
+  <input type="hidden" name="from_name" value="Integrity Hardwood Website" />
+  <input type="hidden" name="cc_email" value="integrityhardwoodllc@gmail.com" />
+  <input type="hidden" name="redirect" value="false" />
+  <input type="checkbox" name="botcheck" class="hp-field" tabindex="-1" autocomplete="off" />
 
   <div class="form-row">
     <div class="form-group">
@@ -27,7 +30,7 @@
         <option value="refinishing">Hardwood Refinishing</option>
         <option value="installation">Hardwood Installation</option>
         <option value="staircase">Staircase Refinishing</option>
-        <option value="repair">Floor Repair & Maintenance</option>
+        <option value="repair">Floor Repair &amp; Maintenance</option>
         <option value="other">Other / Not Sure</option>
       </select>
     </div>
@@ -42,28 +45,84 @@
     <label for="contact-method">Preferred Contact Method</label>
     <div class="radio-group">
       <label class="radio-label">
-        <input type="radio" name="contact-method" value="phone" checked /> Phone
+        <input type="radio" name="contact_method" value="phone" checked /> Phone
       </label>
       <label class="radio-label">
-        <input type="radio" name="contact-method" value="email" /> Email
+        <input type="radio" name="contact_method" value="email" /> Email
       </label>
       <label class="radio-label">
-        <input type="radio" name="contact-method" value="either" /> Either
+        <input type="radio" name="contact_method" value="either" /> Either
       </label>
     </div>
   </div>
 
-  <button type="submit" class="btn btn--primary form-submit">
-    Request Free Estimate
+  <button type="submit" class="btn btn--primary form-submit" id="contact-submit">
+    <span class="submit-label">Request Free Estimate</span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
   </button>
+
+  <div class="form-status" id="form-status" role="status" aria-live="polite"></div>
 </form>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const status = document.getElementById('form-status');
+  const submit = document.getElementById('contact-submit') as HTMLButtonElement | null;
+  const label = submit?.querySelector('.submit-label');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form || !status || !submit || !label) return;
+
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    submit.disabled = true;
+    const originalLabel = label.textContent;
+    label.textContent = 'Sending…';
+    status.className = 'form-status';
+    status.textContent = '';
+
+    try {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const body = await res.json();
+
+      if (res.ok && body.success) {
+        status.className = 'form-status form-status--ok';
+        status.textContent = "Thanks! John will get back to you within 24 hours. If it's urgent, feel free to call (208) 596-6758.";
+        form.reset();
+        label.textContent = 'Sent ✓';
+      } else {
+        throw new Error(body.message || 'Submission failed');
+      }
+    } catch (err) {
+      status.className = 'form-status form-status--err';
+      status.textContent = "Something went wrong sending your message. Please call (208) 596-6758 or email integrityhardwoodllc@gmail.com directly.";
+      label.textContent = originalLabel;
+      submit.disabled = false;
+    }
+  });
+</script>
 
 <style>
   .contact-form { display: flex; flex-direction: column; gap: 1.5rem; }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
   .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
-  .hidden { display: none; }
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    opacity: 0;
+    height: 0;
+    width: 0;
+    pointer-events: none;
+  }
 
   label {
     font-size: 0.8rem;
@@ -118,6 +177,25 @@
   }
 
   .form-submit { align-self: flex-start; margin-top: 0.5rem; }
+  .form-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .form-status {
+    padding: 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .form-status--ok {
+    padding: 1rem 1.25rem;
+    background: rgba(196, 162, 101, 0.08);
+    border-left: 3px solid var(--color-gold);
+    color: var(--color-cream);
+  }
+  .form-status--err {
+    padding: 1rem 1.25rem;
+    background: rgba(220, 60, 60, 0.08);
+    border-left: 3px solid #c94a4a;
+    color: var(--color-cream);
+  }
 
   @media (max-width: 640px) {
     .form-row { grid-template-columns: 1fr; }
