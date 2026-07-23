@@ -100,6 +100,7 @@ const frames = [
     position: absolute;
     inset: 0;
     opacity: 0;
+    pointer-events: none;
     will-change: opacity;
   }
   .frame-img-wrap {
@@ -165,7 +166,6 @@ const frames = [
     border-radius: 2px;
     transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
     box-shadow: 0 4px 18px rgba(196,162,101,0.25);
-    pointer-events: auto;
   }
   .frame-cta:hover {
     transform: translateY(-2px);
@@ -281,13 +281,17 @@ const frames = [
       gsap.set(imgWrap, { scale: kb.sx, x: kb.sxp, y: kb.syp });
 
       if (isFirst) {
-        gsap.set(frame, { opacity: 1 });
+        gsap.set(frame, { opacity: 1, pointerEvents: 'auto' });
         tl.to(frame, { opacity: 0, duration: FADE, ease: 'power1.inOut' }, segStart + SEG - FADE * 0.3);
+        tl.set(frame, { pointerEvents: 'none' }, segStart + SEG - FADE * 0.3 + FADE);
       } else if (isLast) {
+        tl.set(frame, { pointerEvents: 'auto' }, segStart - FADE * 0.5);
         tl.fromTo(frame, { opacity: 0 }, { opacity: 1, duration: FADE, ease: 'power1.inOut' }, segStart - FADE * 0.5);
       } else {
+        tl.set(frame, { pointerEvents: 'auto' }, segStart - FADE * 0.5);
         tl.fromTo(frame, { opacity: 0 }, { opacity: 1, duration: FADE, ease: 'power1.inOut' }, segStart - FADE * 0.5);
         tl.to(frame, { opacity: 0, duration: FADE, ease: 'power1.inOut' }, segStart + SEG - FADE * 0.3);
+        tl.set(frame, { pointerEvents: 'none' }, segStart + SEG - FADE * 0.3 + FADE);
       }
 
       const kbStart = isFirst ? segStart : segStart - FADE * 0.5;
