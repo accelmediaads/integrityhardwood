@@ -28,3 +28,6 @@ pnpm-debug.log*
 
 # Claude Code per-user settings (keep launch.json shared)
 .claude/settings.local.json
+
+# working clone used by tools/sync-estimator.sh (not source of truth)
+.hw-estimator-upstream/
