@@ -56,8 +56,30 @@ function line(partial: Partial<LineItem> & Pick<LineItem, 'id' | 'category'>): L
   }
 }
 
-describe('per-area then sum material qty', () => {
+describe('pooled then ceil material qty', () => {
   const settings = buildDefaultSettings()
+
+  it('sums fractional room need then rounds up once', () => {
+    const isf = 'Install, Sand and Finish'
+    // One 100 sqft room / 300 coverage = 0.33 → ceil → 1
+    const one = [area({ id: 'a', jobType: '', length: 10, width: 10 })]
+    // Two rooms: 0.33 + 0.33 = 0.66 → ceil → 1 (not 2)
+    const two = [
+      ...one,
+      area({ id: 'b', jobType: '', length: 10, width: 10 }),
+    ]
+    const material = mat({
+      id: 'drum',
+      aspectId: aspectIdForJobType(isf),
+      coverageSqFt: 300,
+    })
+    expect(
+      resolveMaterialLineQuantity(material, one, isf, 100, 100, 0, 0),
+    ).toBe(1)
+    expect(
+      resolveMaterialLineQuantity(material, two, isf, 200, 200, 0, 0),
+    ).toBe(1)
+  })
 
   it('keeps ISF abrasives on install room sq ft when Clean/Re-Coat is added', () => {
     const isf = 'Install, Sand and Finish'

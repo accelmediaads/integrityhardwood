@@ -1,74 +1,92 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ADMIN_ROLE_ID,
+  ALL_PERMISSIONS,
+  canOpenEstimate,
+  defaultRoles,
+  normalizeAdminRole,
   roleForPassword,
-  roleLabel,
-  validateShopPasswords,
+  roleHasPermission,
+  validateRolePassword,
+  validateShopRoles,
 } from './auth'
 
-const defaults = {
-  ownerPassword: 'owner',
-  employeePassword: 'crew',
-}
+describe('defaultRoles', () => {
+  it('seeds locked Admin with all permissions and limited Crew', () => {
+    const roles = defaultRoles()
+    const admin = roles.find((r) => r.id === ADMIN_ROLE_ID)!
+    const crew = roles.find((r) => r.id === 'crew')!
+    expect(admin.locked).toBe(true)
+    expect(admin.permissions).toEqual(ALL_PERMISSIONS)
+    expect(crew.permissions).toEqual([
+      'createEstimates',
+      'editDraftEstimates',
+      'viewSchedule',
+    ])
+  })
+})
 
 describe('roleForPassword', () => {
-  it('maps owner and employee passwords', () => {
-    expect(roleForPassword('owner', defaults)).toBe('owner')
-    expect(roleForPassword('crew', defaults)).toBe('employee')
-  })
-
-  it('rejects blank and wrong passwords', () => {
-    expect(roleForPassword('', defaults)).toBeNull()
-    expect(roleForPassword('  ', defaults)).toBeNull()
-    expect(roleForPassword('nope', defaults)).toBeNull()
-  })
-
-  it('trims input', () => {
-    expect(roleForPassword(' owner ', defaults)).toBe('owner')
-  })
-
-  it('uses the provided shop passwords', () => {
-    const custom = {
-      ownerPassword: 'boss-secret',
-      employeePassword: 'crew-secret',
-    }
-    expect(roleForPassword('boss-secret', custom)).toBe('owner')
-    expect(roleForPassword('crew-secret', custom)).toBe('employee')
-    expect(roleForPassword('owner', custom)).toBeNull()
+  it('matches a unique role password', () => {
+    const roles = defaultRoles()
+    expect(roleForPassword(roles[0]!.password, roles)?.id).toBe(ADMIN_ROLE_ID)
+    expect(roleForPassword(roles[1]!.password, roles)?.id).toBe('crew')
+    expect(roleForPassword('nope', roles)).toBeNull()
   })
 })
 
-describe('validateShopPasswords', () => {
-  it('requires distinct non-empty passwords of at least 4 chars', () => {
-    expect(
-      validateShopPasswords({
-        ownerPassword: 'abcd',
-        employeePassword: 'efgh',
-      }),
-    ).toBeNull()
-    expect(
-      validateShopPasswords({
-        ownerPassword: '',
-        employeePassword: 'crew',
-      }),
-    ).toMatch(/required/i)
-    expect(
-      validateShopPasswords({
-        ownerPassword: 'abc',
-        employeePassword: 'crew',
-      }),
-    ).toMatch(/at least 4/i)
-    expect(
-      validateShopPasswords({
-        ownerPassword: 'same',
-        employeePassword: 'same',
-      }),
-    ).toMatch(/different/i)
+describe('normalizeAdminRole', () => {
+  it('forces Admin name, lock, and full permissions', () => {
+    const normalized = normalizeAdminRole({
+      id: 'admin',
+      name: 'Boss',
+      password: 'secret',
+      permissions: ['viewSchedule'],
+      locked: false,
+    })
+    expect(normalized.name).toBe('Admin')
+    expect(normalized.locked).toBe(true)
+    expect(normalized.permissions).toEqual(ALL_PERMISSIONS)
   })
 })
 
-describe('roleLabel', () => {
-  it('labels roles for the UI', () => {
-    expect(roleLabel('owner')).toBe('Owner')
-    expect(roleLabel('employee')).toBe('Employee')
+describe('validateRolePassword', () => {
+  it('requires unique passwords of at least 4 chars', () => {
+    const roles = defaultRoles()
+    expect(validateRolePassword('abcd', roles)).toBeNull()
+    expect(validateRolePassword('abc', roles)).toMatch(/at least 4/i)
+    expect(
+      validateRolePassword(roles[0]!.password, roles, 'crew'),
+    ).toMatch(/unique/i)
+  })
+})
+
+describe('validateShopRoles', () => {
+  it('requires Admin', () => {
+    expect(
+      validateShopRoles([
+        {
+          id: 'crew',
+          name: 'Crew',
+          password: 'crew1',
+          permissions: [],
+        },
+      ]),
+    ).toMatch(/Admin/i)
+  })
+})
+
+describe('roleHasPermission / canOpenEstimate', () => {
+  it('gives Admin every permission', () => {
+    const admin = defaultRoles()[0]!
+    expect(roleHasPermission(admin, 'deleteJobs')).toBe(true)
+    expect(roleHasPermission(admin, 'manageRoles')).toBe(true)
+  })
+
+  it('lets Crew open drafts only', () => {
+    const crew = defaultRoles()[1]!
+    expect(canOpenEstimate(crew, { status: 'draft' })).toBe(true)
+    expect(canOpenEstimate(crew, { status: 'sent' })).toBe(false)
+    expect(canOpenEstimate(crew, { status: 'accepted' })).toBe(false)
   })
 })

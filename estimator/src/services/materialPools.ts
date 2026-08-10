@@ -86,8 +86,9 @@ export function areasForAspect(
 }
 
 /**
- * Auto-qty for a material: calculate each owning room separately (ceil), then
- * add. Shared/manual fallbacks use a single pool.
+ * Auto-qty for a material: sum fractional need across owning rooms, then ceil
+ * once to a whole unit. Example: two rooms at 0.33 each → 0.66 → 1 (not 2).
+ * Shared/manual fallbacks use a single pool.
  */
 export function resolveMaterialLineQuantity(
   line: MaterialLine,
@@ -107,14 +108,14 @@ export function resolveMaterialLineQuantity(
   }
 
   if (!line.autoQuantity || line.coverageSqFt <= 0) {
-    return Math.max(line.quantity, 1)
+    return Math.max(line.quantity, 0)
   }
 
-  // Wood: each install/patch room separately, then sum.
+  // Wood: pool install/patch rooms, then ceil once from total need.
   if (isWoodSizedCategory(line.category)) {
     const woodRooms = installFloorAreas(areas, defaultJobType)
     if (woodRooms.length > 0) {
-      return woodRooms.reduce((sum, a) => sum + qtyFor(areaFloorSqFt(a)), 0)
+      return qtyFor(sumFloorSqFt(woodRooms))
     }
     const woodSq =
       line.category === 'filler'
@@ -133,14 +134,14 @@ export function resolveMaterialLineQuantity(
       settings,
     )
     if (owned.length > 0) {
-      return owned.reduce((sum, a) => sum + qtyFor(areaFloorSqFt(a)), 0)
+      return qtyFor(sumFloorSqFt(owned))
     }
   }
 
   if (!isBlankAspect(line.aspectId)) {
     const owned = areasForAspect(line.aspectId!, areas, defaultJobType)
     if (owned.length > 0) {
-      return owned.reduce((sum, a) => sum + qtyFor(areaFloorSqFt(a)), 0)
+      return qtyFor(sumFloorSqFt(owned))
     }
     return 0
   }

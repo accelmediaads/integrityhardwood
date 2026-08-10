@@ -1,3 +1,4 @@
+import { useAuthStore } from '../../store/useAuthStore'
 import { useEstimatesStore } from '../../store/useEstimatesStore'
 import { useSettingsStore } from '../../store/useSettingsStore'
 import { useSyncStore } from '../../store/useSyncStore'
@@ -13,10 +14,6 @@ export function isApplyingRemoteSnapshot(): boolean {
 function resolveSyncUrl(): string {
   const fromEnv = import.meta.env.VITE_SYNC_URL as string | undefined
   if (fromEnv?.trim()) return fromEnv.trim().replace(/\/$/, '')
-
-  const base = useSyncStore.getState().syncBaseUrl.trim().replace(/\/$/, '')
-  if (base) return `${base}/api/sync`
-
   return '/api/sync'
 }
 
@@ -34,16 +31,13 @@ function pruneTombstones(
 
 export function captureSnapshot(): CloudSnapshot {
   const { settings, settingsUpdatedAt } = useSettingsStore.getState()
-  const { deviceId, settingsSyncRole, settingsRoleClaimedAt } =
-    useSyncStore.getState()
-  const isStandard = settingsSyncRole === 'standard'
+  const { roles, rolesUpdatedAt } = useAuthStore.getState()
   return {
     revision: Date.now(),
     savedAt: Date.now(),
-    sourceDeviceId: deviceId,
-    settingsAuthorityId: isStandard ? deviceId : undefined,
-    settingsAuthorityClaimedAt: isStandard ? settingsRoleClaimedAt : undefined,
     settingsUpdatedAt,
+    roles,
+    rolesUpdatedAt,
     estimates: useEstimatesStore.getState().estimates,
     deletedEstimates: pruneTombstones(
       useEstimatesStore.getState().deletedEstimates ?? {},
@@ -54,25 +48,35 @@ export function captureSnapshot(): CloudSnapshot {
 
 export function applySnapshot(snapshot: CloudSnapshot): void {
   applyingRemote = true
-  useEstimatesStore.setState({
-    estimates: snapshot.estimates,
-    deletedEstimates: snapshot.deletedEstimates ?? {},
-  })
-  useSettingsStore.setState({
-    settings: snapshot.settings,
-    settingsUpdatedAt:
-      snapshot.settingsUpdatedAt ?? snapshot.savedAt ?? Date.now(),
-  })
-  applyingRemote = false
+  try {
+    useEstimatesStore.setState({
+      estimates: snapshot.estimates,
+      deletedEstimates: snapshot.deletedEstimates ?? {},
+    })
+    useSettingsStore.setState({
+      settings: snapshot.settings,
+      settingsUpdatedAt:
+        snapshot.settingsUpdatedAt ?? snapshot.savedAt ?? Date.now(),
+    })
+    if (snapshot.roles?.length) {
+      const { activeRoleId } = useAuthStore.getState()
+      const nextActive =
+        activeRoleId && snapshot.roles.some((r) => r.id === activeRoleId)
+          ? activeRoleId
+          : null
+      useAuthStore.setState({
+        roles: snapshot.roles,
+        rolesUpdatedAt: snapshot.rolesUpdatedAt ?? snapshot.savedAt ?? 0,
+        activeRoleId: nextActive,
+      })
+    }
+  } finally {
+    applyingRemote = false
+  }
 }
 
-async function fetchRemote(token: string): Promise<CloudSnapshot | null> {
-  const res = await fetch(resolveSyncUrl(), {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (res.status === 401) {
-    throw new Error('Invalid sync code.')
-  }
+async function fetchRemote(): Promise<CloudSnapshot | null> {
+  const res = await fetch(resolveSyncUrl())
   if (!res.ok) {
     throw new Error(`Sync failed (${res.status}).`)
   }
@@ -80,49 +84,22 @@ async function fetchRemote(token: string): Promise<CloudSnapshot | null> {
   return data
 }
 
-async function uploadSnapshot(token: string, snapshot: CloudSnapshot): Promise<void> {
+async function uploadSnapshot(snapshot: CloudSnapshot): Promise<void> {
   const res = await fetch(resolveSyncUrl(), {
     method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(snapshot),
   })
-  if (res.status === 401) {
-    throw new Error('Invalid sync code.')
-  }
   if (!res.ok) {
     throw new Error(`Sync failed (${res.status}).`)
   }
 }
 
-export async function syncNow(token: string): Promise<void> {
+export async function syncNow(): Promise<void> {
   const local = captureSnapshot()
-  const remote = await fetchRemote(token)
-  // The first device to initialize an empty cloud becomes the initial
-  // settings standard. A user can explicitly move that role later.
-  const initializedLocal =
-    remote == null
-      ? {
-          ...local,
-          settingsAuthorityId: local.sourceDeviceId,
-          settingsAuthorityClaimedAt:
-            local.settingsAuthorityClaimedAt ?? Date.now(),
-        }
-      : local
-  let merged = mergeSnapshots(initializedLocal, remote)
+  const remote = await fetchRemote()
+  let merged = mergeSnapshots(local, remote)
   if (!merged) return
-  if (remote == null) {
-    useSyncStore.getState().setSettingsSyncRole('standard')
-  } else if (
-    useSyncStore.getState().settingsSyncRole === 'standard' &&
-    merged.settingsAuthorityId !== local.sourceDeviceId
-  ) {
-    // Another device claimed the standard role more recently: this device
-    // steps down and follows the cloud settings like every other device.
-    useSyncStore.getState().setSettingsSyncRole('jobs-only')
-  }
 
   // Re-merge with whatever is on disk now so edits made during the network
   // round-trip still win when they have a newer timestamp / syncVersion.
@@ -133,43 +110,52 @@ export async function syncNow(token: string): Promise<void> {
     fresh.deletedEstimates,
     merged.deletedEstimates,
   )
+  const freshSettingsAt = fresh.settingsUpdatedAt ?? fresh.savedAt
+  const mergedSettingsAt = merged.settingsUpdatedAt ?? merged.savedAt
+  const settingsSource =
+    freshSettingsAt >= mergedSettingsAt ? fresh : merged
+  const freshRolesAt = fresh.rolesUpdatedAt ?? 0
+  const mergedRolesAt = merged.rolesUpdatedAt ?? 0
+  const rolesSource =
+    freshRolesAt >= mergedRolesAt ? fresh : merged
+
   merged = {
     ...merged,
     estimates: remixed.estimates,
     deletedEstimates: remixed.deletedEstimates,
+    settings: settingsSource.settings,
+    settingsUpdatedAt: settingsSource.settingsUpdatedAt ?? settingsSource.savedAt,
+    roles: rolesSource.roles ?? merged.roles,
+    rolesUpdatedAt: rolesSource.rolesUpdatedAt ?? merged.rolesUpdatedAt,
     savedAt: Date.now(),
   }
 
   applySnapshot(merged)
-  await uploadSnapshot(token, merged)
+  await uploadSnapshot(merged)
 }
 
-export async function pullAndMerge(token: string): Promise<CloudSnapshot | null> {
-  const local = captureSnapshot()
-  const remote = await fetchRemote(token)
-  let merged = mergeSnapshots(local, remote)
-  if (!merged) return null
-  const fresh = captureSnapshot()
-  const remixed = mergeEstimates(
-    fresh.estimates,
-    merged.estimates,
-    fresh.deletedEstimates,
-    merged.deletedEstimates,
-  )
-  merged = {
-    ...merged,
-    estimates: remixed.estimates,
-    deletedEstimates: remixed.deletedEstimates,
-    savedAt: Date.now(),
+/** Run a sync and update the status chip; safe to call from login. */
+export async function syncNowWithStatus(): Promise<boolean> {
+  const { setStatus, markSynced } = useSyncStore.getState()
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    setStatus('offline', 'Offline — changes save on this device.')
+    return false
   }
-  applySnapshot(merged)
-  return merged
-}
-
-export async function pushSnapshot(token: string): Promise<void> {
-  // Never blindly replace the cloud blob: even an explicit push must preserve
-  // jobs created on other devices and the cloud-standard Settings rules.
-  await syncNow(token)
+  setStatus('syncing')
+  try {
+    await syncNow()
+    markSynced()
+    return true
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Could not sync with cloud.'
+    const offline =
+      err instanceof TypeError ||
+      message.includes('Failed to fetch') ||
+      message.includes('NetworkError')
+    setStatus(offline ? 'offline' : 'error', message)
+    return false
+  }
 }
 
 export function isSyncAvailable(): boolean {

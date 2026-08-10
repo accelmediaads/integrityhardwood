@@ -327,8 +327,8 @@ export function materialQuantity(
     const needed = squareFeet * coats * (1 + wasteFactor / 100)
     return Math.ceil(needed / line.coverageSqFt)
   }
-  // Manual qty: at least one unit when the line is on the estimate.
-  return Math.max(line.quantity, 1)
+  // Manual qty (default 1 on new lines; 0 is allowed to zero out a line).
+  return Math.max(line.quantity, 0)
 }
 
 export function materialLineCost(

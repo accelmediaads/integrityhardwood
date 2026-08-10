@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { appVersionLabel } from '../appVersion'
+import { roleForPassword } from '../services/auth'
+import { syncNowWithStatus } from '../services/sync/api'
 import { useAuthStore } from '../store/useAuthStore'
 import { Button } from '../ui/Button'
 import { TextField } from '../ui/inputs'
@@ -8,16 +11,33 @@ export function LoginScreen() {
   const login = useAuthStore((s) => s.login)
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    const ok = login(password)
-    if (!ok) {
-      setError('Wrong password. Ask the owner for the shop code.')
+    if (loading) return
+    setError(null)
+
+    const localRoles = useAuthStore.getState().roles
+    if (!roleForPassword(password, localRoles)) {
+      setError('Wrong password. Ask Admin for the shop code.')
       return
     }
-    setError(null)
-    setPassword('')
+
+    setLoading(true)
+    try {
+      // Pull jobs/settings/roles from the server before leaving the login screen
+      // so Home already has the full estimate list.
+      await syncNowWithStatus()
+      const ok = login(password)
+      if (!ok) {
+        setError('Wrong password after sync. Ask Admin for the shop code.')
+        return
+      }
+      setPassword('')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -31,7 +51,7 @@ export function LoginScreen() {
             Integrity Hardwood
           </h1>
           <p className="mt-1 text-[0.65rem] uppercase tracking-[0.3em] text-gold">
-            Estimator
+            {appVersionLabel()}
           </p>
           <p className="mt-4 text-sm text-cream/55">
             Enter the shop password to continue.
@@ -39,7 +59,7 @@ export function LoginScreen() {
         </div>
 
         <form
-          onSubmit={onSubmit}
+          onSubmit={(e) => void onSubmit(e)}
           className="rounded-[4px] border border-cream/10 bg-deep p-6"
         >
           <TextField
@@ -48,6 +68,7 @@ export function LoginScreen() {
             type="password"
             autoComplete="current-password"
             autoFocus
+            disabled={loading}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value)
@@ -59,8 +80,18 @@ export function LoginScreen() {
               {error}
             </p>
           ) : null}
-          <Button type="submit" size="lg" className="mt-5 w-full">
-            Sign in
+          {loading ? (
+            <p className="mt-3 text-sm text-gold" role="status">
+              Loading jobs…
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            size="lg"
+            className="mt-5 w-full"
+            disabled={loading}
+          >
+            {loading ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
       </div>

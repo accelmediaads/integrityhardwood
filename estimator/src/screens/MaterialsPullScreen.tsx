@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEstimatesStore } from '../store/useEstimatesStore'
 import { useSettingsStore } from '../store/useSettingsStore'
@@ -11,6 +11,7 @@ import {
 import { jobFileFromBlob } from '../services/jobFiles'
 import { formatDate, slugify } from '../utils/date'
 import { Button } from '../ui/Button'
+import { useAuthStore } from '../store/useAuthStore'
 
 export function MaterialsPullScreen() {
   const { id = '' } = useParams()
@@ -19,8 +20,15 @@ export function MaterialsPullScreen() {
   const addFile = useEstimatesStore((s) => s.addFile)
   const company = useSettingsStore((s) => s.settings.company)
   const settings = useSettingsStore((s) => s.settings)
+  const canOpenEstimate = useAuthStore((s) => s.canOpenEstimate)
   const [saving, setSaving] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
+
+  useEffect(() => {
+    if (estimate && !canOpenEstimate(estimate)) {
+      navigate('/', { replace: true })
+    }
+  }, [estimate, canOpenEstimate, navigate])
 
   const sheet = useMemo(
     () => (estimate ? buildMaterialsPullSheet(estimate, settings) : null),

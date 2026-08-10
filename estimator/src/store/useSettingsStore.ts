@@ -9,6 +9,7 @@ import type {
   Settings,
 } from '../types/settings'
 import { buildDefaultSettings } from '../data/defaultSettings'
+import { buildDefaultFinishSystemBundles } from '../data/defaultFinishSystems'
 import {
   buildDefaultJobTypeProfiles,
   ensureStairsJobType,
@@ -23,6 +24,7 @@ import {
   buildStairLumberParts,
   CATALOG_SUPPLIER,
   FESTOOL_SUPPLIER,
+  inferFinishKind,
   LOBA_CATEGORIES,
   LOBA_SUPPLIER,
   PALLMANN_SUPPLIER,
@@ -227,7 +229,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'hw-estimator-settings',
-      version: 37,
+      version: 38,
       migrate: (persisted) => {
         const state = persisted as SettingsState
         if (state?.settings) {
@@ -328,6 +330,24 @@ export const useSettingsStore = create<SettingsState>()(
                 : overridden
             return {
               ...withMeta,
+              // Legacy: Sealer/Stain were miscategorized as finish topcoats.
+              category:
+                withMeta.id === 'mat_sealer'
+                  ? 'sealer'
+                  : withMeta.id === 'mat_stain'
+                    ? 'stain'
+                    : withMeta.category,
+              finishKind:
+                withMeta.finishKind ??
+                inferFinishKind({
+                  ...withMeta,
+                  category:
+                    withMeta.id === 'mat_sealer'
+                      ? 'sealer'
+                      : withMeta.id === 'mat_stain'
+                        ? 'stain'
+                        : withMeta.category,
+                }),
               supplier: CATALOG_SUPPLIER,
               autoApply: withMeta.autoApply ?? false,
               favorite: withMeta.favorite ?? false,
@@ -425,6 +445,10 @@ export const useSettingsStore = create<SettingsState>()(
             suppliers: mergedSuppliers,
             materialCategories: mergedCategories,
             materialCatalog: [...existingCatalog, ...seededToAdd],
+            finishSystemBundles:
+              state.settings.finishSystemBundles?.length
+                ? state.settings.finishSystemBundles
+                : buildDefaultFinishSystemBundles(),
             wasteFactor: state.settings.wasteFactor ?? defaults.wasteFactor,
             adhesiveWidthThresholdIn:
               state.settings.adhesiveWidthThresholdIn ??

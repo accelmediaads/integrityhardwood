@@ -15,6 +15,7 @@ import { WorksheetGrid } from '../features/worksheet/WorksheetGrid'
 import { JobAspectsSection } from '../features/worksheet/JobAspectsSection'
 import { TotalsSidebar } from '../features/worksheet/TotalsSidebar'
 import { Button } from '../ui/Button'
+import { useAuthStore } from '../store/useAuthStore'
 import { lumberDisplayLabel } from '../services/lumber'
 import {
   createArea,
@@ -96,7 +97,17 @@ export function EstimateEditor() {
   const removeFile = useEstimatesStore((s) => s.removeFile)
   const settings = useSettingsStore((s) => s.settings)
   const setCardCollapsed = useUiStore((s) => s.setCardCollapsed)
+  const canOpenEstimate = useAuthStore((s) => s.canOpenEstimate)
+  const canChangeStatus = useAuthStore((s) =>
+    s.hasPermission('changeJobStatus'),
+  )
   const jobTypes = settings.jobTypes
+
+  useEffect(() => {
+    if (estimate && !canOpenEstimate(estimate)) {
+      navigate('/', { replace: true })
+    }
+  }, [estimate, canOpenEstimate, navigate])
 
   useEffect(() => {
     if (!estimate) return
@@ -303,17 +314,37 @@ export function EstimateEditor() {
       (estimate.jobTypeAspectSyncRev ?? 0) < JOB_TYPE_ASPECT_SYNC_REV
     if (needsAspectRev || estimateAspectsNeedSync(working, settings)) {
       const aspectSync = syncEstimateAspects(working, settings)
+      // Keep user-edited presentation fields; sync only owns membership/tagging.
+      nextAspects = aspectSync.jobAspects.map((a) => {
+        const prev = (estimate.jobAspects ?? []).find((p) => p.id === a.id)
+        if (!prev) return a
+        return {
+          ...a,
+          label: prev.label,
+          description: prev.description,
+          includes: prev.includes,
+          optional: prev.optional,
+          included: prev.included,
+          groupId: prev.groupId,
+          sortOrder: prev.sortOrder,
+        }
+      })
       nextLineItems = aspectSync.lineItems
       nextMaterials = aspectSync.materials
-      nextAspects = aspectSync.jobAspects
       nextOmittedAspectIds = aspectSync.omittedAspectIds
       aspectsChanged =
         nextAspects.length !== (estimate.jobAspects ?? []).length ||
-        nextAspects.some(
-          (a, i) =>
-            a.id !== estimate.jobAspects?.[i]?.id ||
-            a.label !== estimate.jobAspects?.[i]?.label ||
-            a.optional !== estimate.jobAspects?.[i]?.optional,
+        nextAspects.some((a) => {
+          const prev = (estimate.jobAspects ?? []).find((p) => p.id === a.id)
+          return (
+            prev == null ||
+            prev.label !== a.label ||
+            prev.description !== a.description ||
+            prev.optional !== a.optional
+          )
+        }) ||
+        (estimate.jobAspects ?? []).some(
+          (p) => !nextAspects.some((a) => a.id === p.id),
         )
       omittedAspectsChanged =
         [...nextOmittedAspectIds].sort().join('|') !==
@@ -539,26 +570,32 @@ export function EstimateEditor() {
           <label className="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-gold">
             Status
           </label>
-          <select
-            value={estimate.status}
-            onChange={(e) => {
-              const next = e.target.value as EstimateStatus
-              if (next === 'accepted' && !canMarkBidAccepted(estimate)) {
-                window.alert(
-                  'Choose the lumber type under Floor options (Accept lumber) before marking this bid accepted.',
-                )
-                return
-              }
-              updateEstimate(estimate.id, { status: next })
-            }}
-            className="rounded-[4px] border border-cream/15 bg-dark/50 px-3 py-2 text-sm capitalize text-cream outline-none focus:border-gold focus:ring-2 focus:ring-gold/25"
-          >
-            {STATUSES.map((status) => (
-              <option key={status} value={status} className="capitalize">
-                {status}
-              </option>
-            ))}
-          </select>
+          {canChangeStatus ? (
+            <select
+              value={estimate.status}
+              onChange={(e) => {
+                const next = e.target.value as EstimateStatus
+                if (next === 'accepted' && !canMarkBidAccepted(estimate)) {
+                  window.alert(
+                    'Choose the lumber type under Floor options (Accept lumber) before marking this bid accepted.',
+                  )
+                  return
+                }
+                updateEstimate(estimate.id, { status: next })
+              }}
+              className="rounded-[4px] border border-cream/15 bg-dark/50 px-3 py-2 text-sm capitalize text-cream outline-none focus:border-gold focus:ring-2 focus:ring-gold/25"
+            >
+              {STATUSES.map((status) => (
+                <option key={status} value={status} className="capitalize">
+                  {status}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="rounded-[4px] border border-cream/15 bg-dark/50 px-3 py-2 text-sm capitalize text-cream/80">
+              {estimate.status}
+            </span>
+          )}
           <Button
             variant="secondary"
             onClick={() => navigate(`/estimate/${estimate.id}/materials`)}
@@ -689,7 +726,13 @@ export function EstimateEditor() {
               if (!current) return
               const result = acceptFinish(current, materialId, settings)
               if (!result) return
-              updateEstimate(estimate.id, result)
+              updateEstimate(estimate.id, {
+                materials: result.materials,
+                lineItems: result.lineItems,
+                acceptedFinishMaterialId: result.acceptedFinishMaterialId,
+                omittedMaterialIds: result.omittedMaterialIds,
+                omittedCategoryKeys: result.omittedCategoryKeys,
+              })
             }}
             onUnacceptFinish={() => {
               const current = useEstimatesStore

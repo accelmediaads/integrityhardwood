@@ -424,6 +424,38 @@ describe('syncWorksheetAutoFields', () => {
     expect(synced[1].hours).toBe(3)
     expect(synced[1].materials).toBe(50)
   })
+
+  it('keeps manual stair hours instead of re-enabling auto stair math', () => {
+    const items = [
+      makeItem({
+        category: 'stair rise',
+        hours: 6,
+        hoursPerStair: 0.25,
+        autoStairHours: false,
+        autoHours: false,
+      }),
+    ]
+    const synced = syncWorksheetAutoFields(items, 0, 24)
+    expect(synced[0].autoStairHours).toBe(false)
+    expect(synced[0].hours).toBe(6)
+  })
+
+  it('converts stair lines still on sq-ft auto to stair-rise auto', () => {
+    const items = [
+      makeItem({
+        category: 'stair rise',
+        autoHours: true,
+        autoStairHours: false,
+        hoursPer1000SqFt: 10,
+        hoursPerStair: 0.5,
+        hours: 0,
+      }),
+    ]
+    const synced = syncWorksheetAutoFields(items, 2000, 12, [], '', 0.25)
+    expect(synced[0].autoStairHours).toBe(true)
+    expect(synced[0].autoHours).toBe(false)
+    expect(synced[0].hours).toBe(6)
+  })
 })
 
 describe('areas', () => {
@@ -548,6 +580,12 @@ describe('areas', () => {
   it('uses manual quantity when autoQuantity is off', () => {
     const line = makeMaterial({ autoQuantity: false, quantity: 7, coverageSqFt: 450 })
     expect(materialQuantity(line, 1000, 10)).toBe(7)
+  })
+
+  it('allows manual quantity of zero', () => {
+    const line = makeMaterial({ autoQuantity: false, quantity: 0, coverageSqFt: 0 })
+    expect(materialQuantity(line, 1000, 10)).toBe(0)
+    expect(materialLineCost(line, 1000, 10)).toBe(0)
   })
 
   it('material cost = quantity x unit price', () => {

@@ -51,7 +51,6 @@ export function mergeEstimates(
     const estimate = byId.get(id)
     if (!estimate) continue
     if (estimate.updatedAt > deletedAt) {
-      // Edited after the delete on another device: keep the estimate.
       delete deletedEstimates[id]
     } else {
       byId.delete(id)
@@ -67,43 +66,20 @@ export function mergeEstimates(
   }
 }
 
-function localClaimsSettingsAuthority(local: CloudSnapshot): boolean {
-  return Boolean(
-    local.sourceDeviceId &&
-      local.settingsAuthorityId === local.sourceDeviceId,
-  )
+function stamp(value: number | undefined, fallback: number): number {
+  return value ?? fallback
 }
 
 /**
- * True when this device is the settings master for the merge. A local claim
- * only loses if a *different* device claimed the standard role more recently
- * (the user explicitly moved the role to another device).
+ * Merge local + remote shop snapshots. Estimates merge field-wise (LWW).
+ * Settings and roles each win as a whole blob by their updated timestamps.
  */
-export function localWinsSettingsAuthority(
-  local: CloudSnapshot,
-  remote: CloudSnapshot,
-): boolean {
-  if (!localClaimsSettingsAuthority(local)) return false
-  const remoteClaim =
-    remote.settingsAuthorityId &&
-    remote.settingsAuthorityId !== local.sourceDeviceId
-      ? remote.settingsAuthorityClaimedAt ?? 0
-      : -1
-  return (local.settingsAuthorityClaimedAt ?? 0) >= remoteClaim
-}
-
 export function mergeSnapshots(
   local: CloudSnapshot | null,
   remote: CloudSnapshot | null,
 ): CloudSnapshot | null {
   if (!local) return remote
   if (!remote) return local
-
-  // Estimates always merge in both directions. Settings are different: the
-  // master (standard) device publishes the entire Settings blob and every
-  // other device replaces its own settings with the cloud copy on each sync.
-  const localPublishesSettings = localWinsSettingsAuthority(local, remote)
-  const settingsSource = localPublishesSettings ? local : remote
 
   const merged = mergeEstimates(
     local.estimates,
@@ -112,22 +88,36 @@ export function mergeSnapshots(
     remote.deletedEstimates,
   )
 
+  const localSettingsAt = stamp(local.settingsUpdatedAt, local.savedAt)
+  const remoteSettingsAt = stamp(remote.settingsUpdatedAt, remote.savedAt)
+  const settingsSource =
+    localSettingsAt >= remoteSettingsAt ? local : remote
+
+  const localRolesAt = stamp(local.rolesUpdatedAt, 0)
+  const remoteRolesAt = stamp(remote.rolesUpdatedAt, 0)
+  const rolesSource =
+    localRolesAt === 0 && remoteRolesAt === 0
+      ? local.roles?.length
+        ? local
+        : remote
+      : localRolesAt >= remoteRolesAt
+        ? local
+        : remote
+
   return {
     revision: Math.max(local.revision, remote.revision) + 1,
     savedAt: Date.now(),
-    sourceDeviceId: local.sourceDeviceId,
-    settingsAuthorityId: localPublishesSettings
-      ? local.sourceDeviceId
-      : remote.settingsAuthorityId ?? local.settingsAuthorityId,
-    settingsAuthorityClaimedAt: localPublishesSettings
-      ? local.settingsAuthorityClaimedAt
-      : remote.settingsAuthorityId
-        ? remote.settingsAuthorityClaimedAt
-        : local.settingsAuthorityClaimedAt,
-    settingsUpdatedAt:
-      settingsSource.settingsUpdatedAt ?? settingsSource.savedAt,
     estimates: merged.estimates,
     deletedEstimates: merged.deletedEstimates,
     settings: settingsSource.settings,
+    settingsUpdatedAt: stamp(
+      settingsSource.settingsUpdatedAt,
+      settingsSource.savedAt,
+    ),
+    roles: rolesSource.roles ?? local.roles ?? remote.roles,
+    rolesUpdatedAt: stamp(
+      rolesSource.rolesUpdatedAt,
+      Math.max(localRolesAt, remoteRolesAt),
+    ),
   }
 }

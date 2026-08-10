@@ -1,26 +1,15 @@
 import { useEffect, useRef } from 'react'
+import { useAuthStore } from '../store/useAuthStore'
 import { useEstimatesStore } from '../store/useEstimatesStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useSyncStore } from '../store/useSyncStore'
-import { isApplyingRemoteSnapshot, syncNow } from '../services/sync/api'
+import { isApplyingRemoteSnapshot, syncNowWithStatus } from '../services/sync/api'
 
 const DEBOUNCE_MS = 2000
 /** How often idle devices pull cloud changes while the app stays open. */
 const POLL_INTERVAL_MS = 25_000
 
-function isOfflineError(err: unknown): boolean {
-  const message =
-    err instanceof Error ? err.message : 'Could not sync with cloud.'
-  return (
-    err instanceof TypeError ||
-    message.includes('Failed to fetch') ||
-    message.includes('NetworkError')
-  )
-}
-
 export function useCloudSync(): void {
-  const syncToken = useSyncStore((s) => s.syncToken)
-  const syncBaseUrl = useSyncStore((s) => s.syncBaseUrl)
   const setStatus = useSyncStore((s) => s.setStatus)
   const markSynced = useSyncStore((s) => s.markSynced)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -28,19 +17,11 @@ export function useCloudSync(): void {
   const readyForPush = useRef(false)
   const syncInFlight = useRef(false)
 
-  const runSync = async (token: string): Promise<boolean> => {
-    if (!token || syncInFlight.current) return false
+  const runSync = async (): Promise<boolean> => {
+    if (syncInFlight.current) return false
     syncInFlight.current = true
-    setStatus('syncing')
     try {
-      await syncNow(token)
-      markSynced()
-      return true
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Could not sync with cloud.'
-      setStatus(isOfflineError(err) ? 'offline' : 'error', message)
-      return false
+      return await syncNowWithStatus()
     } finally {
       syncInFlight.current = false
     }
@@ -51,24 +32,20 @@ export function useCloudSync(): void {
     readyForPush.current = false
     let estimatesReady = false
     let settingsReady = false
-    let metaReady = false
+    let authReady = false
 
     const runInitialSync = async () => {
-      if (initialSyncDone.current || !syncToken) return
+      if (initialSyncDone.current) return
       initialSyncDone.current = true
       try {
-        await runSync(syncToken)
+        await runSync()
       } finally {
         readyForPush.current = true
       }
     }
 
     const tryInitial = () => {
-      if (estimatesReady && settingsReady && metaReady) {
-        if (!syncToken) {
-          readyForPush.current = true
-          return
-        }
+      if (estimatesReady && settingsReady && authReady) {
         void runInitialSync()
       }
     }
@@ -81,35 +58,26 @@ export function useCloudSync(): void {
       settingsReady = true
       tryInitial()
     })
-    const unsubMeta = useSyncStore.persist.onFinishHydration(() => {
-      metaReady = true
+    const unsubAuth = useAuthStore.persist.onFinishHydration(() => {
+      authReady = true
       tryInitial()
     })
 
-    if (useEstimatesStore.persist.hasHydrated()) {
-      estimatesReady = true
-    }
-    if (useSettingsStore.persist.hasHydrated()) {
-      settingsReady = true
-    }
-    if (useSyncStore.persist.hasHydrated()) {
-      metaReady = true
-    }
+    if (useEstimatesStore.persist.hasHydrated()) estimatesReady = true
+    if (useSettingsStore.persist.hasHydrated()) settingsReady = true
+    if (useAuthStore.persist.hasHydrated()) authReady = true
     tryInitial()
 
     return () => {
       unsubEstimates()
       unsubSettings()
-      unsubMeta()
+      unsubAuth()
     }
-    // runSync closes over setStatus/markSynced; re-run when token/url change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional token/url deps
-  }, [syncToken, syncBaseUrl, setStatus, markSynced])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
+  }, [setStatus, markSynced])
 
-  // Debounced push when local estimates or settings change.
+  // Debounced push when local estimates, settings, or roles change.
   useEffect(() => {
-    if (!syncToken) return
-
     const schedulePush = () => {
       if (!readyForPush.current || isApplyingRemoteSnapshot()) return
       if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -118,26 +86,26 @@ export function useCloudSync(): void {
           debounceRef.current = setTimeout(tryPush, 500)
           return
         }
-        void runSync(syncToken)
+        void runSync()
       }
       debounceRef.current = setTimeout(tryPush, DEBOUNCE_MS)
     }
 
     const unsubEstimates = useEstimatesStore.subscribe(schedulePush)
     const unsubSettings = useSettingsStore.subscribe(schedulePush)
+    const unsubAuth = useAuthStore.subscribe(schedulePush)
 
     return () => {
       unsubEstimates()
       unsubSettings()
+      unsubAuth()
       if (debounceRef.current) clearTimeout(debounceRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional token/url deps
-  }, [syncToken, syncBaseUrl, setStatus, markSynced])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
+  }, [setStatus, markSynced])
 
-  // Periodic pull + sync when the tab/app becomes visible again.
+  // Periodic pull + sync when the tab/app becomes visible or comes online.
   useEffect(() => {
-    if (!syncToken) return
-
     const pullIfReady = () => {
       if (!readyForPush.current || isApplyingRemoteSnapshot()) return
       if (syncInFlight.current) return
@@ -147,24 +115,26 @@ export function useCloudSync(): void {
       ) {
         return
       }
-      void runSync(syncToken)
+      void runSync()
     }
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') pullIfReady()
     }
-
     const onFocus = () => pullIfReady()
+    const onOnline = () => pullIfReady()
 
     const intervalId = setInterval(pullIfReady, POLL_INTERVAL_MS)
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', onFocus)
+    window.addEventListener('online', onOnline)
 
     return () => {
       clearInterval(intervalId)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener('online', onOnline)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional token/url deps
-  }, [syncToken, syncBaseUrl, setStatus, markSynced])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
+  }, [setStatus, markSynced])
 }

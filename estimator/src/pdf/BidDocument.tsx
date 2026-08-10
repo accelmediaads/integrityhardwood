@@ -168,13 +168,13 @@ export function BidDocument({
     : []
   const aspectPackages = resolveAspectTotals(estimate, settings)
   const scenarios = resolveScenarioTotals(estimate)
-  // Aspect packages (room job types) take priority over Install/Refinish scenarios.
-  const showAspectPricing =
-    !compareReady && aspectPackages.showAspectPricing
+  // Mixed Install+Refinish rooms use scenario prices; otherwise aspect packages.
   const showScenarioPricing =
+    !compareReady && scenarios.showScenarioPricing
+  const showAspectPricing =
     !compareReady &&
-    !showAspectPricing &&
-    scenarios.showScenarioPricing
+    aspectPackages.showAspectPricing &&
+    !showScenarioPricing
   const extraBidLines = showAspectPricing
     ? bidLinesOutsideAspects(lines, aspectPackages.aspects, estimate)
     : lines

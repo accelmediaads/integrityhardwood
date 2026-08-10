@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { pdf } from '@react-pdf/renderer'
 import { useEstimatesStore } from '../store/useEstimatesStore'
@@ -19,6 +19,7 @@ import { BidDocument } from '../pdf/BidDocument'
 import { Button } from '../ui/Button'
 import { FormattedRichText } from '../ui/FormattedRichText'
 import { slugify } from '../utils/date'
+import { useAuthStore } from '../store/useAuthStore'
 
 function formatDate(iso: string): string {
   if (!iso) return '--'
@@ -32,8 +33,15 @@ export function BidPreview() {
   const estimate = useEstimatesStore((s) => s.estimates.find((e) => e.id === id))
   const addFile = useEstimatesStore((s) => s.addFile)
   const settings = useSettingsStore((s) => s.settings)
+  const canOpenEstimate = useAuthStore((s) => s.canOpenEstimate)
   const [generating, setGenerating] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
+
+  useEffect(() => {
+    if (estimate && !canOpenEstimate(estimate)) {
+      navigate('/', { replace: true })
+    }
+  }, [estimate, canOpenEstimate, navigate])
 
   if (!estimate) {
     return (
@@ -63,13 +71,13 @@ export function BidPreview() {
     : []
   const aspectPackages = resolveAspectTotals(estimate)
   const scenarios = resolveScenarioTotals(estimate)
-  // Aspect packages (room job types) take priority over Install/Refinish scenarios.
-  const showAspectPricing =
-    !compareReady && aspectPackages.showAspectPricing
+  // Mixed Install+Refinish rooms use scenario prices; otherwise aspect packages.
   const showScenarioPricing =
+    !compareReady && scenarios.showScenarioPricing
+  const showAspectPricing =
     !compareReady &&
-    !showAspectPricing &&
-    scenarios.showScenarioPricing
+    aspectPackages.showAspectPricing &&
+    !showScenarioPricing
   const extraBidLines = showAspectPricing
     ? bidLinesOutsideAspects(lines, aspectPackages.aspects, estimate)
     : lines

@@ -83,10 +83,12 @@ export function syncWorksheetAutoFields(
 ): LineItem[] {
   return lineItems.map((item) => {
     let next = item
-    // Stair-named lines always size from stair count, never sq ft.
+    // Stair-named lines that are still on sq-ft auto should size from rises
+    // instead. Leave intentionally manual lines (both autos off) alone.
     if (
       classifyWorksheetLaborKind(item.category) === 'stair' &&
-      (!item.autoStairHours || item.autoHours)
+      item.autoHours &&
+      !item.autoStairHours
     ) {
       next = {
         ...item,

@@ -1,5 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom'
-import { RequireOwner } from './features/auth/RequireOwner'
+import { RequirePermission } from './features/auth/RequirePermission'
 import { Layout } from './ui/Layout'
 import { HomeScreen } from './screens/HomeScreen'
 import { EstimateEditor } from './screens/EstimateEditor'
@@ -19,7 +19,14 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomeScreen /> },
       { path: 'schedule', element: <ScheduleScreen /> },
-      { path: 'reports', element: <ReportsScreen /> },
+      {
+        path: 'reports',
+        element: (
+          <RequirePermission permission="viewReports">
+            <ReportsScreen />
+          </RequirePermission>
+        ),
+      },
       {
         path: 'estimate/:id',
         children: [
@@ -33,17 +40,17 @@ export const router = createBrowserRouter([
       {
         path: 'settings',
         element: (
-          <RequireOwner>
+          <RequirePermission permission="manageSettings">
             <SettingsScreen />
-          </RequireOwner>
+          </RequirePermission>
         ),
       },
       {
         path: 'settings/archive',
         element: (
-          <RequireOwner>
+          <RequirePermission permission="manageSettings">
             <JobsArchiveScreen />
-          </RequireOwner>
+          </RequirePermission>
         ),
       },
     ],

@@ -146,7 +146,6 @@ vi.mock('./sync/api', () => ({
         syncVersion: 1,
       } satisfies Estimate,
     ],
-    deletedEstimates: {},
     settings: { company: { name: 'Test Co' } } as Settings,
   }),
   applySnapshot: vi.fn(),

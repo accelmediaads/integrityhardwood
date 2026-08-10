@@ -41,6 +41,25 @@ export interface BidLineTemplate {
   description: string
 }
 
+/**
+ * Finish chemistry family. Selecting a finish of a given kind swaps companion
+ * materials and worksheet coat lines via `Settings.finishSystemBundles`.
+ */
+export type FinishKind = 'waterborne' | 'oil_based' | 'oil'
+
+/**
+ * Companions + worksheet categories for one finish chemistry family.
+ * Controlled category names are the union across all bundles; accepting a
+ * finish keeps only that kind's names and omits the rest.
+ */
+export interface FinishSystemBundle {
+  kind: FinishKind
+  /** Companion catalog ids (sealers, etc.) — not the chosen topcoat. */
+  materialIds: string[]
+  /** Worksheet category names kept/added for this system (matched by name). */
+  categoryNames: string[]
+}
+
 /** A material in the catalog. Costs/coverage are per selling unit. */
 export interface MaterialDef {
   id: string
@@ -64,6 +83,11 @@ export interface MaterialDef {
    * sizing; tread / riser / bullnose rows are counted from staircase areas.
    */
   lumberPart?: 'flooring' | 'tread' | 'riser' | 'bullnose'
+  /**
+   * Finish chemistry family for finish / oil / sealer products. Drives
+   * companion materials and worksheet coat lines when the finish is accepted.
+   */
+  finishKind?: FinishKind
   /** For lumber: id of the adhesive to auto-add when width exceeds threshold. */
   adhesiveId: string
   /** Supplier this material is sourced from (name; '' = unassigned). */
@@ -127,6 +151,11 @@ export interface Settings {
   materialCategories: string[]
   /** Catalog of selectable materials. */
   materialCatalog: MaterialDef[]
+  /**
+   * Per finish chemistry: companion materials and worksheet coat lines applied
+   * when a finish of that kind is accepted under Floor Options.
+   */
+  finishSystemBundles: FinishSystemBundle[]
   /** Default waste / overage percentage for coverage-based quantities. */
   wasteFactor: number
   /** Lumber wider than this (inches) auto-adds an adhesive. */

@@ -71,11 +71,13 @@ export interface JobAspect {
   /** Short label on the bid, e.g. "Demolition". */
   label: string
   /**
-   * Short summary under the label (optional). Prefer `includes` for a scoped
-   * checklist; kept for backward compatibility and as a one-line fallback.
+   * Customer-facing scope text under the label on the bid (rich text / bullets).
    */
   description: string
-  /** Bullet items describing what this aspect covers (shown on the bid). */
+  /**
+   * Worksheet labor categories tagged to this package for pricing.
+   * Not shown on the bid when `description` is set.
+   */
   includes: string[]
   /** Customer may omit this aspect to save money. */
   optional: boolean

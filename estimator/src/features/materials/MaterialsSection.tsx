@@ -195,11 +195,11 @@ function MaterialRow({
         ) : (
           <CellNumber
             step="1"
-            min={1}
+            min={0}
             emptyValue={1}
-            value={line.quantity > 0 ? line.quantity : 1}
+            value={line.quantity}
             onValueChange={(v) =>
-              onUpdate(line.id, { quantity: Math.max(1, v) })
+              onUpdate(line.id, { quantity: Math.max(0, v) })
             }
           />
         )}

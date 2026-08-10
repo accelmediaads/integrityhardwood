@@ -52,6 +52,46 @@ describe('jobTypeProfile', () => {
     expect(names).not.toContain('install')
   })
 
+  it('seeds worksheet lines in profile categoryIds order', () => {
+    const a = settings.categories[0]!
+    const b = settings.categories[1]!
+    const c = settings.categories[2]!
+    const custom = {
+      ...settings,
+      jobTypeProfiles: [
+        {
+          jobType: 'Custom Order',
+          categoryIds: [c.id, a.id, b.id],
+          materialIds: [],
+        },
+      ],
+    }
+    const names = lineItemsFromProfile(custom, 'Custom Order').map(
+      (i) => i.category,
+    )
+    expect(names).toEqual([c.name, a.name, b.name])
+  })
+
+  it('seeds materials in profile materialIds order', () => {
+    const a = settings.materialCatalog[0]!
+    const b = settings.materialCatalog[1]!
+    const c = settings.materialCatalog[2]!
+    const custom = {
+      ...settings,
+      jobTypeProfiles: [
+        {
+          jobType: 'Custom Order',
+          categoryIds: [],
+          materialIds: [c.id, a.id, b.id],
+        },
+      ],
+    }
+    const ids = materialsFromProfile(custom, 'Custom Order').map(
+      (m) => m.materialId,
+    )
+    expect(ids).toEqual([c.id, a.id, b.id])
+  })
+
   it('loads refinish materials for refinish jobs', () => {
     const materials = materialsFromProfile(settings, 'Refinish')
     expect(materials.length).toBeGreaterThan(0)
@@ -409,6 +449,29 @@ describe('jobTypeProfile', () => {
     expect(
       synced.jobAspects.find((a) => a.id === REFINISH_ASPECT_ID)?.label,
     ).toBe('Refinish')
+  })
+
+  it('preserves a custom aspect label on sync', () => {
+    const estimate = createEstimate(settings)
+    estimate.job.jobType = 'Refinish'
+    estimate.areas = [area({ id: 'a', jobType: 'Refinish' })]
+    estimate.jobAspects = [
+      {
+        id: REFINISH_ASPECT_ID,
+        label: 'Sand & Finish',
+        description: 'Custom scope note',
+        includes: ['Custom include'],
+        optional: false,
+        included: true,
+        sortOrder: 0,
+      },
+    ]
+
+    const synced = syncJobTypeProfileAspects(estimate, settings)
+    const refinish = synced.jobAspects.find((a) => a.id === REFINISH_ASPECT_ID)
+    expect(refinish?.label).toBe('Sand & Finish')
+    expect(refinish?.description).toBe('Custom scope note')
+    expect(refinish?.includes).toEqual(['Custom include'])
   })
 
   it('removes managed profile aspects when that job type is no longer used', () => {

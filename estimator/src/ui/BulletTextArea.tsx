@@ -32,6 +32,7 @@ export function BulletTextArea({
   onValueChange,
   hint = 'Use • Bullet or start a line with - for list items',
   onKeyDown,
+  spellCheck = true,
   ...props
 }: BulletTextAreaProps) {
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -84,6 +85,7 @@ export function BulletTextArea({
         id={id}
         rows={rows}
         value={value}
+        spellCheck={spellCheck}
         className={`${baseField} ${minHeightClass} resize-y`}
         onChange={(e) => onValueChange(e.target.value)}
         onKeyDown={(e) => {

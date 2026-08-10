@@ -37,8 +37,8 @@ function migrateBid(bid: BidCustomization | undefined): BidCustomization {
 interface EstimatesState {
   estimates: Estimate[]
   /**
-   * Tombstones for deleted estimates (id → deleted-at ms). Synced to the
-   * cloud so a delete on one device isn't resurrected by another's copy.
+   * Tombstones for deleted estimates (id → deleted-at ms). Synced so a delete
+   * on one device is not resurrected by another's copy.
    */
   deletedEstimates: Record<string, number>
   addEstimate: (estimate: Estimate) => void
@@ -82,12 +82,11 @@ interface EstimatesState {
   removeEstimate: (id: string) => void
 }
 
-/** Bumps the sync clock so cloud merge always prefers this edit. */
+/** Bumps the sync clock so cloud merge prefers this edit. */
 function touch(estimate: Estimate): Estimate {
   const now = Date.now()
   return {
     ...estimate,
-    // Stay strictly newer even when several edits land in the same ms.
     updatedAt: Math.max(now, (estimate.updatedAt ?? 0) + 1),
     syncVersion: (estimate.syncVersion ?? 0) + 1,
   }
@@ -343,9 +342,11 @@ export const useEstimatesStore = create<EstimatesState>()(
     }),
     {
       name: 'hw-estimator-estimates',
-      version: 26,
+      version: 28,
       migrate: (persisted) => {
-        const state = persisted as EstimatesState
+        const state = persisted as EstimatesState & {
+          deletedEstimates?: Record<string, number>
+        }
         if (state.deletedEstimates == null) {
           state.deletedEstimates = {}
         }

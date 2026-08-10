@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CloudSyncCard } from '../features/sync/CloudSyncCard'
 import { DataBackupCard } from '../features/settings/DataBackupCard'
-import { ShopPasswordsCard } from '../features/settings/ShopPasswordsCard'
+import { PermissionsCard } from '../features/settings/PermissionsCard'
 import { AcceptanceDefaultsSection } from '../features/settings/AcceptanceDefaultsSection'
 import { JobTypeProfilesSection } from '../features/settings/JobTypeProfilesSection'
 import { useSettingsStore } from '../store/useSettingsStore'
@@ -28,7 +27,12 @@ import {
 } from '../services/lumber'
 import { syncJobTypeProfiles } from '../data/defaultJobTypeProfiles'
 import { CATALOG_SUPPLIER } from '../data/defaultMaterials'
+import {
+  FINISH_KIND_LABELS,
+  FINISH_KINDS,
+} from '../data/defaultFinishSystems'
 import { formatPhoneNumber } from '../utils/phone'
+import type { FinishKind } from '../types/settings'
 
 const cellInput =
   'w-full rounded-[3px] border border-cream/10 bg-dark/50 px-2 py-1 text-right text-sm text-cream outline-none focus:border-gold focus:ring-1 focus:ring-gold/30'
@@ -305,6 +309,7 @@ const MATERIAL_COLUMNS: ColumnDef[] = [
   { key: 'unitPrice', label: 'Unit $' },
   { key: 'coverageSqFt', label: 'Coverage' },
   { key: 'coats', label: 'Coats' },
+  { key: 'finishKind', label: 'Finish system' },
   { key: 'widthIn', label: 'Width (in)' },
   { key: 'adhesiveId', label: 'Adhesive' },
   { key: 'supplier', label: 'Supplier' },
@@ -319,6 +324,7 @@ const MATERIAL_COL_WIDTHS: Record<string, number> = {
   unitPrice: 100,
   coverageSqFt: 108,
   coats: 84,
+  finishKind: 140,
   widthIn: 96,
   adhesiveId: 150,
   supplier: 150,
@@ -594,6 +600,15 @@ function MaterialCatalogCard({
                   resize={<ResizeHandle table={tableId} colKey="coats" />}
                 />
               ) : null}
+              {show('finishKind') ? (
+                <SortableTh
+                  label="Finish system"
+                  sortKey="finishKind"
+                  sort={sort}
+                  onSort={onSort}
+                  resize={<ResizeHandle table={tableId} colKey="finishKind" />}
+                />
+              ) : null}
               {show('widthIn') ? (
                 <SortableTh
                   label="Width (in)"
@@ -724,6 +739,32 @@ function MaterialCatalogCard({
                     />
                   </td>
                 ) : null}
+                {show('finishKind') ? (
+                  <td className="px-3 py-1.5">
+                    <select
+                      value={mat.finishKind ?? ''}
+                      disabled={
+                        !['finish', 'oil', 'sealer'].includes(
+                          mat.category.trim().toLowerCase(),
+                        )
+                      }
+                      onChange={(e) => {
+                        const value = e.target.value as FinishKind | ''
+                        updateMaterialDef(mat.id, {
+                          finishKind: value || undefined,
+                        })
+                      }}
+                      className="w-full rounded-[3px] border border-cream/10 bg-dark/50 px-2 py-1 text-sm text-cream outline-none focus:border-gold focus:ring-1 focus:ring-gold/30 disabled:opacity-30"
+                    >
+                      <option value="">—</option>
+                      {FINISH_KINDS.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {FINISH_KIND_LABELS[kind]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                ) : null}
                 {show('widthIn') ? (
                   <td className="w-20 px-3 py-1.5">
                     <input
@@ -817,6 +858,7 @@ function CategoriesCard({
   categories,
   columns,
   updateCategory,
+  updateSettings,
   removeCategory,
   moveCategory,
   onAdd,
@@ -824,6 +866,7 @@ function CategoriesCard({
   categories: CategoryDefault[]
   columns: ColumnDef[]
   updateCategory: (id: string, patch: Partial<CategoryDefault>) => void
+  updateSettings: (patch: Partial<Settings>) => void
   removeCategory: (id: string) => void
   moveCategory: (id: string, direction: -1 | 1) => void
   onAdd: () => void
@@ -926,7 +969,7 @@ function CategoriesCard({
                   align="right"
                   sort={sort}
                   onSort={onSort}
-                  title="Flat hours used when Per 1k ft² is unchecked"
+                  title="Flat hours when Per 1k ft² is off. For stair rise: hours per stair."
                   resize={<ResizeHandle table={tableId} colKey="defaultHours" />}
                 />
               ) : null}
@@ -1011,18 +1054,28 @@ function CategoriesCard({
                         type="number"
                         step="any"
                         min={0}
-                        value={cat.defaultHours}
-                        disabled={cat.autoStairHours || cat.autoHours}
+                        value={
+                          cat.autoStairHours
+                            ? cat.hoursPerStair
+                            : cat.defaultHours
+                        }
+                        disabled={!cat.autoStairHours && cat.autoHours}
                         title={
-                          cat.autoHours
-                            ? 'Using Per 1k ft² — uncheck that box to edit Default Hours'
-                            : undefined
+                          cat.autoStairHours
+                            ? 'Hours per stair rise (× total rises on the job)'
+                            : cat.autoHours
+                              ? 'Using Per 1k ft² — uncheck that box to edit Default Hours'
+                              : undefined
                         }
-                        onChange={(e) =>
-                          updateCategory(cat.id, {
-                            defaultHours: Number(e.target.value) || 0,
-                          })
-                        }
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0
+                          if (cat.autoStairHours) {
+                            updateCategory(cat.id, { hoursPerStair: v })
+                            updateSettings({ hoursPerStair: v })
+                          } else {
+                            updateCategory(cat.id, { defaultHours: v })
+                          }
+                        }}
                         className={`${cellInput} disabled:opacity-40`}
                       />
                     </td>
@@ -1630,11 +1683,15 @@ export function SettingsScreen() {
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const [tab, setTab] = useState<
-    'company' | 'acceptance' | 'pricing' | 'job-types' | 'catalog' | 'sync'
-  >(requestedTab === 'sync' ? 'sync' : 'company')
+    'company' | 'acceptance' | 'pricing' | 'job-types' | 'catalog' | 'access'
+  >(
+    requestedTab === 'sync' || requestedTab === 'access'
+      ? 'access'
+      : 'company',
+  )
 
   useEffect(() => {
-    if (requestedTab === 'sync') setTab('sync')
+    if (requestedTab === 'sync' || requestedTab === 'access') setTab('access')
   }, [requestedTab])
   const adhesives = settings.materialCatalog.filter(
     (m) => m.category === 'adhesive',
@@ -1677,7 +1734,7 @@ export function SettingsScreen() {
     { id: 'pricing', label: 'Pricing & Labor' },
     { id: 'job-types', label: 'Job Types' },
     { id: 'catalog', label: 'Catalog' },
-    { id: 'sync', label: 'Sync & Backup' },
+    { id: 'access', label: 'Backup & Access' },
   ]
 
   return (
@@ -1725,10 +1782,9 @@ export function SettingsScreen() {
         ))}
       </div>
 
-      {tab === 'sync' ? (
+      {tab === 'access' ? (
         <>
-          <ShopPasswordsCard />
-          <CloudSyncCard />
+          <PermissionsCard />
           <DataBackupCard />
         </>
       ) : null}
@@ -1921,7 +1977,7 @@ export function SettingsScreen() {
         </div>
         <SettingsSubsection
           title="Area Labor Rates"
-          description="Hours generated per measured area. Per-area complexity % is applied on top; job complexity and weave hours are set on each estimate under Adjustments."
+          description="Hours generated per measured area. Stair rise uses Hours / Stair × total rises (same value as the stair rise category). Per-area complexity % is applied on top; job complexity and weave hours are set on each estimate under Adjustments."
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <NumberField
@@ -2226,6 +2282,7 @@ export function SettingsScreen() {
         categories={settings.categories}
         columns={CATEGORY_COLUMNS}
         updateCategory={updateCategory}
+        updateSettings={updateSettings}
         removeCategory={removeCategory}
         moveCategory={moveCategory}
         onAdd={addCategory}

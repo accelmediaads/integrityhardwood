@@ -1,23 +1,35 @@
-import type { Estimate, MaterialLine } from '../types/estimate'
-import type { MaterialDef, Settings } from '../types/settings'
+import type { Estimate, LineItem, MaterialLine } from '../types/estimate'
+import type {
+  FinishKind,
+  FinishSystemBundle,
+  MaterialDef,
+  Settings,
+} from '../types/settings'
+import { FINISH_KIND_LABELS } from '../data/defaultFinishSystems'
+import { inferFinishKind } from '../data/defaultMaterials'
 import { computeTotals } from './calc'
-import { resolveMaterialLineCost } from './materialPools'
 import { materialLinesForDef } from './estimateFactory'
+import { categoryKey, lineItemFromCategory } from './jobTypeProfile'
+import { resolveMaterialLineCost } from './materialPools'
 
 export interface FinishChoice {
   materialId: string
   name: string
-  /** Material cost of this finish on the current job (qty × price). */
+  /** Material cost of this finish (+ companions) on the current job. */
   addedPrice: number
   unitPrice: number
   unit: string
   coats: number
+  finishKind?: FinishKind
+  finishKindLabel?: string
 }
 
 export interface AcceptFinishResult {
   materials: MaterialLine[]
+  lineItems: LineItem[]
   acceptedFinishMaterialId: string
   omittedMaterialIds: string[]
+  omittedCategoryKeys: string[]
 }
 
 export interface ClearFinishResult {
@@ -26,9 +38,10 @@ export interface ClearFinishResult {
   omittedMaterialIds: string[]
 }
 
-/** Topcoat / finish products offered in “Choose finish”. */
+/** Topcoat / finish products offered in “Choose finish” (finishes + oils). */
 export function isFinishProduct(def: MaterialDef): boolean {
-  return def.category === 'finish'
+  const cat = def.category.trim().toLowerCase()
+  return cat === 'finish' || cat === 'oil'
 }
 
 export function finishCatalog(settings: Settings): MaterialDef[] {
@@ -38,30 +51,167 @@ export function finishCatalog(settings: Settings): MaterialDef[] {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-function isFinishLine(line: MaterialLine): boolean {
-  return line.category === 'finish'
+export function resolveFinishKind(def: MaterialDef): FinishKind | undefined {
+  return inferFinishKind(def)
+}
+
+function isFinishTopcoatLine(line: MaterialLine): boolean {
+  const cat = line.category.trim().toLowerCase()
+  return cat === 'finish' || cat === 'oil'
+}
+
+function finishBundles(settings: Settings): FinishSystemBundle[] {
+  return settings.finishSystemBundles ?? []
+}
+
+function bundleForKind(
+  settings: Settings,
+  kind: FinishKind | undefined,
+): FinishSystemBundle | undefined {
+  if (!kind) return undefined
+  return finishBundles(settings).find((b) => b.kind === kind)
+}
+
+/** Category keys controlled by any finish-system bundle. */
+export function finishSystemCategoryKeys(settings: Settings): Set<string> {
+  const keys = new Set<string>()
+  for (const bundle of finishBundles(settings)) {
+    for (const name of bundle.categoryNames) keys.add(categoryKey(name))
+  }
+  return keys
+}
+
+/** Companion catalog ids across every finish-system bundle. */
+export function allFinishCompanionIds(settings: Settings): Set<string> {
+  const ids = new Set<string>()
+  for (const bundle of finishBundles(settings)) {
+    for (const id of bundle.materialIds) ids.add(id)
+  }
+  return ids
+}
+
+function companionDefsForKind(
+  settings: Settings,
+  kind: FinishKind | undefined,
+  topcoatId: string,
+): MaterialDef[] {
+  const bundle = bundleForKind(settings, kind)
+  if (!bundle) return []
+  const catalogById = new Map(settings.materialCatalog.map((m) => [m.id, m]))
+  return bundle.materialIds.flatMap((id) => {
+    if (id === topcoatId) return []
+    const def = catalogById.get(id)
+    return def ? [def] : []
+  })
 }
 
 /**
- * Materials with finish-category lines swapped to `def`.
- * Leaves sealers, stains, oils, abrasives, lumber, etc. alone.
+ * Materials with topcoat swapped to `def` and finish-system companions applied.
+ * Leaves abrasives, lumber, stains, etc. alone (except other-family companions).
  */
 export function materialsWithFinish(
   estimate: Estimate,
   def: MaterialDef,
   settings: Settings,
 ): MaterialLine[] {
-  const withoutFinish = estimate.materials.filter((line) => !isFinishLine(line))
-  return [...withoutFinish, ...materialLinesForDef(def, settings)]
+  const kind = resolveFinishKind(def)
+  const companions = companionDefsForKind(settings, kind, def.id)
+  const keepCompanionIds = new Set(companions.map((c) => c.id))
+  const otherCompanions = allFinishCompanionIds(settings)
+
+  const withoutTopcoatOrOtherCompanions = estimate.materials.filter((line) => {
+    if (isFinishTopcoatLine(line)) return false
+    if (
+      otherCompanions.has(line.materialId) &&
+      !keepCompanionIds.has(line.materialId)
+    ) {
+      return false
+    }
+    return true
+  })
+
+  const present = new Set(
+    withoutTopcoatOrOtherCompanions.map((line) => line.materialId),
+  )
+  const added: MaterialLine[] = [...materialLinesForDef(def, settings)]
+  for (const line of added) present.add(line.materialId)
+
+  for (const companion of companions) {
+    if (present.has(companion.id)) continue
+    for (const line of materialLinesForDef(companion, settings)) {
+      added.push(line)
+      present.add(line.materialId)
+    }
+  }
+
+  return [...withoutTopcoatOrOtherCompanions, ...added]
 }
 
-/** Cost of applying this finish product on the estimate’s current areas. */
+/**
+ * Worksheet lines specialized for a finish kind: drop other systems' coat
+ * lines, omit them from job-type sync, and seed missing categories for this kind.
+ */
+export function worksheetWithFinishKind(
+  estimate: Estimate,
+  kind: FinishKind | undefined,
+  settings: Settings,
+): { lineItems: LineItem[]; omittedCategoryKeys: string[] } {
+  const controlled = finishSystemCategoryKeys(settings)
+  if (controlled.size === 0) {
+    return {
+      lineItems: estimate.lineItems,
+      omittedCategoryKeys: estimate.omittedCategoryKeys ?? [],
+    }
+  }
+
+  const keep = new Set(
+    (bundleForKind(settings, kind)?.categoryNames ?? []).map(categoryKey),
+  )
+  const omitted = new Set(
+    (estimate.omittedCategoryKeys ?? []).map(categoryKey),
+  )
+
+  for (const key of controlled) {
+    if (keep.has(key)) omitted.delete(key)
+    else omitted.add(key)
+  }
+
+  let lineItems = estimate.lineItems.filter((item) => {
+    const key = categoryKey(item.category)
+    if (!controlled.has(key)) return true
+    return keep.has(key)
+  })
+
+  const present = new Set(lineItems.map((item) => categoryKey(item.category)))
+  for (const name of bundleForKind(settings, kind)?.categoryNames ?? []) {
+    const key = categoryKey(name)
+    if (!key || present.has(key)) continue
+    const cat = settings.categories.find(
+      (c) => categoryKey(c.name) === key,
+    )
+    if (!cat) continue
+    lineItems = [
+      ...lineItems,
+      lineItemFromCategory(cat, settings, estimate.job.jobType),
+    ]
+    present.add(key)
+  }
+
+  return {
+    lineItems,
+    omittedCategoryKeys: Array.from(omitted),
+  }
+}
+
+/** Cost of applying this finish (+ companions) on the estimate’s current areas. */
 export function finishAddedPrice(
   estimate: Estimate,
   def: MaterialDef,
   settings: Settings,
 ): number {
-  const lines = materialLinesForDef(def, settings)
+  const kind = resolveFinishKind(def)
+  const defs = [def, ...companionDefsForKind(settings, kind, def.id)]
+  const lines = defs.flatMap((d) => materialLinesForDef(d, settings))
   const totals = computeTotals({ ...estimate, materials: lines }, settings)
   return lines.reduce(
     (sum, line) =>
@@ -85,14 +235,21 @@ export function resolveFinishChoices(
   estimate: Estimate,
   settings: Settings,
 ): FinishChoice[] {
-  return finishCatalog(settings).map((def) => ({
-    materialId: def.id,
-    name: def.name,
-    addedPrice: finishAddedPrice(estimate, def, settings),
-    unitPrice: def.unitPrice,
-    unit: def.unit,
-    coats: def.coats > 0 ? def.coats : 1,
-  }))
+  return finishCatalog(settings).map((def) => {
+    const finishKind = resolveFinishKind(def)
+    return {
+      materialId: def.id,
+      name: def.name,
+      addedPrice: finishAddedPrice(estimate, def, settings),
+      unitPrice: def.unitPrice,
+      unit: def.unit,
+      coats: def.coats > 0 ? def.coats : 1,
+      finishKind,
+      finishKindLabel: finishKind
+        ? FINISH_KIND_LABELS[finishKind]
+        : undefined,
+    }
+  })
 }
 
 /** True when checked finishes should appear on the customer bid. */
@@ -114,8 +271,9 @@ export function resolveBidFinishOptions(
 }
 
 /**
- * Load the chosen finish onto Materials, drop other finish products, and
- * omit other finish catalog ids so job-type sync does not re-seed them.
+ * Load the chosen finish onto Materials, apply its finish-system companions
+ * and worksheet coat lines, and omit other finishes / systems so job-type
+ * sync does not re-seed them.
  */
 export function acceptFinish(
   estimate: Estimate,
@@ -127,31 +285,50 @@ export function acceptFinish(
   )
   if (!def) return null
 
+  const kind = resolveFinishKind(def)
   const materials = materialsWithFinish(estimate, def, settings)
+  const { lineItems, omittedCategoryKeys } = worksheetWithFinishKind(
+    estimate,
+    kind,
+    settings,
+  )
+
   const otherFinishIds = finishCatalog(settings)
     .map((m) => m.id)
     .filter((id) => id !== def.id)
+  const keepCompanions = new Set(
+    companionDefsForKind(settings, kind, def.id).map((c) => c.id),
+  )
   const omitted = new Set(estimate.omittedMaterialIds ?? [])
   for (const id of otherFinishIds) omitted.add(id)
+  for (const id of allFinishCompanionIds(settings)) {
+    if (keepCompanions.has(id)) omitted.delete(id)
+    else omitted.add(id)
+  }
   omitted.delete(def.id)
 
   return {
     materials,
+    lineItems,
     acceptedFinishMaterialId: def.id,
     omittedMaterialIds: Array.from(omitted),
+    omittedCategoryKeys,
   }
 }
 
 /**
- * Clear the chosen finish: remove finish lines from Materials and clear
- * `acceptedFinishMaterialId`. All finish catalog ids stay omitted so job-type
- * sync does not re-seed them until the user selects again.
+ * Clear the chosen finish: remove finish/oil topcoat lines and clear
+ * `acceptedFinishMaterialId`. Companion materials and worksheet coat lines are
+ * left as last specialized; all finish catalog ids stay omitted so job-type
+ * sync does not re-seed topcoats until the user selects again.
  */
 export function unacceptFinish(
   estimate: Estimate,
   settings: Settings,
 ): ClearFinishResult {
-  const materials = estimate.materials.filter((line) => !isFinishLine(line))
+  const materials = estimate.materials.filter(
+    (line) => !isFinishTopcoatLine(line),
+  )
   const omitted = new Set(estimate.omittedMaterialIds ?? [])
   for (const def of finishCatalog(settings)) omitted.add(def.id)
   return {

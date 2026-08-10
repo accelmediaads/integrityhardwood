@@ -31,6 +31,7 @@ import {
   canMarkBidAccepted,
   requiresLumberChoice,
 } from '../services/floorOptions'
+import { useAuthStore } from '../store/useAuthStore'
 
 export function AcceptanceFormScreen() {
   const { id = '' } = useParams()
@@ -38,11 +39,21 @@ export function AcceptanceFormScreen() {
   const estimate = useEstimatesStore((s) => s.estimates.find((e) => e.id === id))
   const updateEstimate = useEstimatesStore((s) => s.updateEstimate)
   const addFile = useEstimatesStore((s) => s.addFile)
+  const canChangeStatus = useAuthStore((s) =>
+    s.hasPermission('changeJobStatus'),
+  )
+  const canOpenEstimate = useAuthStore((s) => s.canOpenEstimate)
   const settings = useSettingsStore((s) => s.settings)
   const [form, setForm] = useState<AcceptanceFormData | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [statusMsg, setStatusMsg] = useState('')
+
+  useEffect(() => {
+    if (estimate && !canOpenEstimate(estimate)) {
+      navigate('/', { replace: true })
+    }
+  }, [estimate, canOpenEstimate, navigate])
 
   useEffect(() => {
     if (!estimate) return
@@ -129,7 +140,12 @@ export function AcceptanceFormScreen() {
       if (!form.completedAt) {
         updateEstimate(estimate.id, {
           acceptance: prepared,
-          status: estimate.status === 'draft' ? 'sent' : estimate.status,
+          ...(canChangeStatus
+            ? {
+                status:
+                  estimate.status === 'draft' ? 'sent' : estimate.status,
+              }
+            : {}),
         })
         setForm(prepared)
       } else {
@@ -189,6 +205,10 @@ export function AcceptanceFormScreen() {
 
   /** Customer signed/returned → mark estimate accepted. */
   const markAccepted = async () => {
+    if (!canChangeStatus) {
+      setError('Only Admin (or a role with status permission) can mark accepted.')
+      return
+    }
     if (!readyToAccept(form)) {
       setError(
         'Record the customer signature or check that a signed copy was returned.',
@@ -310,27 +330,29 @@ export function AcceptanceFormScreen() {
           >
             Download PDF
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => void markAccepted()}
-            disabled={
-              saving ||
-              !readyToAccept(form) ||
-              accepted ||
-              !canMarkBidAccepted(estimate)
-            }
-            title={
-              !canMarkBidAccepted(estimate)
-                ? 'Accept lumber on the estimate first'
-                : !bizOk
-                  ? 'Business must sign first'
-                  : !custOk
-                    ? 'Add customer signature or mark returned'
-                    : 'Mark estimate accepted'
-            }
-          >
-            {saving ? 'Working…' : 'Mark accepted'}
-          </Button>
+          {canChangeStatus ? (
+            <Button
+              variant="secondary"
+              onClick={() => void markAccepted()}
+              disabled={
+                saving ||
+                !readyToAccept(form) ||
+                accepted ||
+                !canMarkBidAccepted(estimate)
+              }
+              title={
+                !canMarkBidAccepted(estimate)
+                  ? 'Accept lumber on the estimate first'
+                  : !bizOk
+                    ? 'Business must sign first'
+                    : !custOk
+                      ? 'Add customer signature or mark returned'
+                      : 'Mark estimate accepted'
+              }
+            >
+              {saving ? 'Working…' : 'Mark accepted'}
+            </Button>
+          ) : null}
         </div>
       </div>
 

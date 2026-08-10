@@ -12,7 +12,6 @@ import {
   isJobTypeProfileAspectId,
   isObsoleteStairsJobAspectId,
   isStairsJobTypeName,
-  normalizeJobAspect,
   STAIRCASE_ASPECT_ID,
   syncStaircaseAspect,
 } from './jobAspects'
@@ -421,18 +420,7 @@ export function syncJobTypeProfileAspects(
     const id = aspectIdForJobType(jobType)
     if (omitted.has(id)) continue
     if (aspects.some((a) => a.id === id)) {
-      aspects = aspects.map((a) => {
-        if (a.id !== id) return a
-        const label = jobType.trim()
-        // Keep label in sync with the room job type; leave optional/included
-        // alone so the user can mark a secondary package required on the bid.
-        if (a.label === label) return a
-        return normalizeJobAspect({
-          ...a,
-          label,
-          description: `${label} work`,
-        })
-      })
+      // Aspect already exists — keep the user's label/description/includes.
       continue
     }
     // Overall job type stays required; other active room types default to

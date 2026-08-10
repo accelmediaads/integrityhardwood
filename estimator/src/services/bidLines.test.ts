@@ -7,13 +7,14 @@ import {
   bidTemplateIdForJobType,
   createDefaultBid,
   isJobTypeBidLine,
+  jobTypeBidLinesNeedSync,
   normalizeBidLines,
   resolveBidLines,
   syncJobTypeBidLines,
 } from './bidLines'
 import { INSTALL_ASPECT_ID, STAIRCASE_ASPECT_ID } from './jobAspects'
 import { buildDefaultSettings } from '../data/defaultSettings'
-import type { Area, Estimate } from '../types/estimate'
+import type { Estimate } from '../types/estimate'
 
 function makeEstimate(partial: Partial<Estimate>): Estimate {
   const settings = buildDefaultSettings()
@@ -127,20 +128,47 @@ describe('resolveBidLines', () => {
 })
 
 describe('syncJobTypeBidLines', () => {
-  function makeArea(partial: Partial<Area> & Pick<Area, 'id' | 'jobType'>): Area {
-    return {
-      type: 'room',
-      name: partial.name ?? partial.id,
-      complexity: 0,
-      length: 10,
-      width: 10,
-      steps: 0,
-      landings: 0,
-      ...partial,
-    }
-  }
+  it('strips auto-managed job-type bid lines and keeps custom lines', () => {
+    const estimate = makeEstimate({
+      job: {
+        jobType: 'Install',
+        squareFeet: 0,
+        floorType: '',
+        description: '',
+        notes: '',
+      },
+      bid: {
+        terms: '',
+        lines: [
+          {
+            id: 'bl_install',
+            templateId: bidTemplateIdForJobType('Install'),
+            title: 'Install',
+            description: 'New wood',
+          },
+          {
+            id: 'bl_refinish',
+            templateId: bidTemplateIdForJobType('Refinish'),
+            title: 'Refinish',
+            description: '',
+          },
+          { id: 'bl_labor', title: 'Labor', description: 'Crew' },
+        ],
+      },
+    })
 
-  it('adds a bid line for each active job type', () => {
+    expect(jobTypeBidLinesNeedSync(estimate)).toBe(true)
+    const lines = syncJobTypeBidLines(estimate)
+    expect(lines.some(isJobTypeBidLine)).toBe(false)
+    expect(lines).toEqual([
+      { id: 'bl_labor', title: 'Labor', description: 'Crew' },
+    ])
+    expect(jobTypeBidLinesNeedSync({ ...estimate, bid: { terms: '', lines } })).toBe(
+      false,
+    )
+  })
+
+  it('does not create job-type bid lines from active rooms', () => {
     const estimate = makeEstimate({
       job: {
         jobType: 'Install',
@@ -150,65 +178,37 @@ describe('syncJobTypeBidLines', () => {
         notes: '',
       },
       areas: [
-        makeArea({ id: 'a', jobType: 'Install' }),
-        makeArea({ id: 'b', jobType: 'Refinish' }),
-        makeArea({
-          id: 's',
-          type: 'staircase',
-          jobType: 'Stairs',
-          steps: 12,
-          landings: 1,
-        }),
+        {
+          id: 'a',
+          type: 'room',
+          name: 'Living',
+          complexity: 0,
+          length: 10,
+          width: 10,
+          steps: 0,
+          landings: 0,
+          jobType: 'Install',
+        },
+        {
+          id: 'b',
+          type: 'room',
+          name: 'Hall',
+          complexity: 0,
+          length: 10,
+          width: 10,
+          steps: 0,
+          landings: 0,
+          jobType: 'Refinish',
+        },
       ],
-    })
-
-    const lines = syncJobTypeBidLines(estimate)
-    const jobLines = lines.filter(isJobTypeBidLine)
-    expect(jobLines.map((l) => l.title)).toEqual([
-      'Install',
-      'Refinish',
-      'Stairs',
-    ])
-    expect(jobLines.map((l) => l.templateId)).toEqual([
-      bidTemplateIdForJobType('Install'),
-      bidTemplateIdForJobType('Refinish'),
-      bidTemplateIdForJobType('Stairs'),
-    ])
-    expect(lines.some((l) => l.title === 'Labor')).toBe(true)
-  })
-
-  it('removes job-type bid lines that are no longer used', () => {
-    const estimate = makeEstimate({
-      job: {
-        jobType: 'Refinish',
-        squareFeet: 0,
-        floorType: '',
-        description: '',
-        notes: '',
-      },
-      areas: [makeArea({ id: 'a', jobType: 'Refinish' })],
       bid: {
         terms: '',
-        lines: [
-          {
-            id: 'bl_old',
-            templateId: bidTemplateIdForJobType('Install'),
-            title: 'Install',
-            description: '',
-          },
-          { id: 'bl_labor', title: 'Labor', description: '' },
-        ],
+        lines: [{ id: 'bl_labor', title: 'Labor', description: '' }],
       },
     })
 
-    const lines = syncJobTypeBidLines(estimate)
-    expect(
-      lines.some((l) => l.title === 'Install' && isJobTypeBidLine(l)),
-    ).toBe(false)
-    expect(
-      lines.some((l) => l.title === 'Refinish' && isJobTypeBidLine(l)),
-    ).toBe(true)
-    expect(lines.some((l) => l.title === 'Labor')).toBe(true)
+    expect(jobTypeBidLinesNeedSync(estimate)).toBe(false)
+    expect(syncJobTypeBidLines(estimate).map((l) => l.title)).toEqual(['Labor'])
   })
 })
 
@@ -260,6 +260,46 @@ describe('bid line / aspect merge helpers', () => {
         },
         lines,
       ),
-    ).toEqual({ richText: 'New wood', bullets: [] })
+    ).toEqual({ richText: 'Install work', bullets: [] })
+  })
+
+  it('falls back to matching bid line, then includes', () => {
+    const lines = resolveBidLines(
+      makeEstimate({
+        bid: {
+          terms: '',
+          lines: [
+            {
+              id: '1',
+              templateId: bidTemplateIdForJobType('Install'),
+              title: 'Install',
+              description: 'From bid line',
+            },
+          ],
+        },
+      }),
+    )
+    expect(
+      bidDescriptionForAspect(
+        {
+          id: INSTALL_ASPECT_ID,
+          label: 'Install',
+          includes: ['Worksheet item'],
+          description: '',
+        },
+        lines,
+      ),
+    ).toEqual({ richText: 'From bid line', bullets: [] })
+    expect(
+      bidDescriptionForAspect(
+        {
+          id: INSTALL_ASPECT_ID,
+          label: 'Install',
+          includes: ['Worksheet item'],
+          description: '',
+        },
+        [],
+      ),
+    ).toEqual({ richText: '', bullets: ['Worksheet item'] })
   })
 })

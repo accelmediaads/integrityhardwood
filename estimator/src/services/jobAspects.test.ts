@@ -145,6 +145,19 @@ describe('normalizeJobAspect / createJobAspect', () => {
     expect(aspect.includes).toEqual(['Sanding', ''])
   })
 
+  it('allows blank labels', () => {
+    const aspect = normalizeJobAspect({
+      id: 'a1',
+      label: '',
+      description: '',
+      includes: [],
+      optional: true,
+      included: true,
+      sortOrder: 0,
+    })
+    expect(aspect.label).toBe('')
+  })
+
   it('creates a custom aspect after existing ones', () => {
     const existing = buildDefaultJobAspects()
     const next = createJobAspect({ label: 'Stair work' }, existing)
@@ -592,9 +605,8 @@ describe('resolveScenarioTotals (room-based)', () => {
     })
 
     expect(hasScenarioPricing(estimate)).toBe(true)
-    expect(hasAspectPricing(estimate)).toBe(true)
-    // Aspects take priority on the bid; scenarios remain available when
-    // aspects are cleared.
+    // Mixed Install+Refinish uses scenario prices on the bid, not aspect deltas.
+    expect(hasAspectPricing(estimate)).toBe(false)
     const scenarios = resolveScenarioTotals(estimate)
     expect(scenarios.scenarios).toHaveLength(3)
     expect(scenarios.installAloneTotal).toBeGreaterThan(0)

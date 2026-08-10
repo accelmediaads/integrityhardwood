@@ -60,11 +60,11 @@ export function TotalsSidebar({
     : []
   const aspectPackages = resolveAspectTotals(estimate)
   const scenarios = resolveScenarioTotals(estimate)
-  // Aspect packages (room job types) take priority over Install/Refinish scenarios.
-  const showAspectPricing =
-    aspectPackages.showAspectPricing && !compareReady
+  // Mixed Install+Refinish rooms use scenario prices; otherwise aspect packages.
   const showScenarioPricing =
-    scenarios.showScenarioPricing && !compareReady && !showAspectPricing
+    scenarios.showScenarioPricing && !compareReady
+  const showAspectPricing =
+    aspectPackages.showAspectPricing && !compareReady && !showScenarioPricing
 
   return (
     <div className="space-y-5">

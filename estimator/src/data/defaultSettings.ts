@@ -4,6 +4,7 @@ import { buildDefaultCategories } from './defaultCategories'
 import { buildDefaultBidLines } from './defaultBidLines'
 import { buildDefaultJobTypeProfiles } from './defaultJobTypeProfiles'
 import { ensurePatchInstallCategory } from '../services/patchInstall'
+import { buildDefaultFinishSystemBundles } from './defaultFinishSystems'
 import {
   buildDefaultMaterials,
   FESTOOL_SUPPLIER,
@@ -71,6 +72,7 @@ export function buildDefaultSettings(): Settings {
       'other',
     ],
     materialCatalog,
+    finishSystemBundles: buildDefaultFinishSystemBundles(),
     wasteFactor: 10,
     adhesiveWidthThresholdIn: 4,
     categories,

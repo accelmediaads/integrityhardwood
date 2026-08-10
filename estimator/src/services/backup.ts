@@ -1,6 +1,6 @@
 import type { Estimate } from '../types/estimate'
-import type { CloudSnapshot } from './sync/types'
-import { captureSnapshot, applySnapshot } from './sync/api'
+import type { LocalSnapshot } from './snapshot'
+import { captureSnapshot, applySnapshot } from './snapshot'
 import { downloadBlob } from './jobFiles'
 import { computeTotals, formatMoney } from './calc'
 import {
@@ -20,7 +20,7 @@ export interface HwEstimatorBackup {
   exportedAt: number
   /** When true, photos/files data URLs were stripped. */
   lite?: boolean
-  snapshot: CloudSnapshot
+  snapshot: LocalSnapshot
 }
 
 export interface ArchiveJobRow {
@@ -115,14 +115,37 @@ export function parseBackupJson(raw: string): HwEstimatorBackup {
       version: BACKUP_VERSION,
       exportedAt:
         typeof obj.savedAt === 'number' ? obj.savedAt : Date.now(),
-      snapshot: obj as unknown as CloudSnapshot,
+      snapshot: {
+        revision:
+          typeof obj.revision === 'number' ? obj.revision : Date.now(),
+        savedAt:
+          typeof obj.savedAt === 'number' ? obj.savedAt : Date.now(),
+        estimates: obj.estimates as Estimate[],
+        settings: obj.settings as LocalSnapshot['settings'],
+        settingsUpdatedAt:
+          typeof obj.settingsUpdatedAt === 'number'
+            ? obj.settingsUpdatedAt
+            : undefined,
+        deletedEstimates:
+          obj.deletedEstimates &&
+          typeof obj.deletedEstimates === 'object'
+            ? (obj.deletedEstimates as Record<string, number>)
+            : undefined,
+        roles: Array.isArray(obj.roles)
+          ? (obj.roles as LocalSnapshot['roles'])
+          : undefined,
+        rolesUpdatedAt:
+          typeof obj.rolesUpdatedAt === 'number'
+            ? obj.rolesUpdatedAt
+            : undefined,
+      },
     }
   }
 
   if (obj.format !== BACKUP_FORMAT) {
     throw new Error('This does not look like an HW Estimator backup file.')
   }
-  const snapshot = obj.snapshot as CloudSnapshot | undefined
+  const snapshot = obj.snapshot as LocalSnapshot | undefined
   if (!snapshot || !Array.isArray(snapshot.estimates) || !snapshot.settings) {
     throw new Error('Backup is missing jobs or settings.')
   }

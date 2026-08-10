@@ -5,7 +5,9 @@ import {
   formatHours,
   formatMoney,
   lineItemHours,
+  lineItemMaterials,
   lineItemTotal,
+  round2,
 } from '../../services/calc'
 import { laborPoolSqFtForScopedItem } from '../../services/materialPools'
 import type { Settings } from '../../types/settings'
@@ -48,25 +50,46 @@ function CellNumber({
   value,
   onValueChange,
   step = 'any',
+  prefix,
 }: {
   value: number
   onValueChange: (v: number) => void
   step?: string
+  prefix?: string
 }) {
   return (
-    <input
-      type="number"
-      inputMode="decimal"
-      step={step}
-      min={0}
-      value={Number.isFinite(value) ? value : 0}
-      onChange={(e) => {
-        const next = e.target.value === '' ? 0 : Number(e.target.value)
-        onValueChange(Number.isFinite(next) ? next : 0)
-      }}
-      className={`${cellInput} px-2`}
-    />
+    <div className="relative">
+      {prefix ? (
+        <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-cream/40">
+          {prefix}
+        </span>
+      ) : null}
+      <input
+        type="number"
+        inputMode="decimal"
+        step={step}
+        min={0}
+        value={Number.isFinite(value) ? value : 0}
+        onChange={(e) => {
+          const next = e.target.value === '' ? 0 : Number(e.target.value)
+          onValueChange(Number.isFinite(next) ? next : 0)
+        }}
+        className={`${cellInput} ${prefix ? 'pl-5 pr-2' : 'px-2'}`}
+      />
+    </div>
   )
+}
+
+/** Flat hours that produce the given line total at the item's rate. */
+function hoursForLineTotal(
+  item: LineItem,
+  lineTotal: number,
+  poolSqFt: number,
+): number {
+  const materials = lineItemMaterials(item, poolSqFt)
+  const labor = Math.max(0, round2(lineTotal - materials))
+  if (item.hourlyRate <= 0) return 0
+  return round2(labor / item.hourlyRate)
 }
 
 function WorksheetRow({
@@ -118,18 +141,29 @@ function WorksheetRow({
                 ? lineItemHours(item, poolSqFt, stairRises)
                 : item.hours
             }
-            onValueChange={(v) =>
+            onValueChange={(v) => {
               onChange(item.id, {
                 hours: v,
+                // Manual edit — stop auto sq-ft / stair scaling so the value sticks.
                 autoHours: false,
                 autoStairHours: false,
               })
-            }
+            }}
           />
         </td>
       ) : null}
-      <td className="w-28 px-3 py-1.5 text-right font-semibold text-cream">
-        {formatMoney(lineItemTotal(item, poolSqFt, stairRises))}
+      <td className="w-28 px-3 py-1.5">
+        <CellNumber
+          prefix="$"
+          value={lineItemTotal(item, poolSqFt, stairRises)}
+          onValueChange={(v) => {
+            onChange(item.id, {
+              hours: hoursForLineTotal(item, v, poolSqFt),
+              autoHours: false,
+              autoStairHours: false,
+            })
+          }}
+        />
       </td>
       <td className="w-12 px-2 py-1.5">
         <div className="flex items-center justify-end">

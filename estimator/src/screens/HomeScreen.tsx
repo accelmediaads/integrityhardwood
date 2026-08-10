@@ -29,8 +29,8 @@ import { currentMonthSummary } from '../services/csvExport'
 import { updateEstimatePricing } from '../services/updatePricing'
 import { formatDate } from '../utils/date'
 import { Button } from '../ui/Button'
-import { SyncNowButton } from '../features/sync/SyncNowButton'
 import { AddFinishedJobModal } from '../features/home/AddFinishedJobModal'
+import { useAuthStore } from '../store/useAuthStore'
 import type { Estimate, EstimateStatus } from '../types/estimate'
 
 const statusStyles: Record<EstimateStatus, string> = {
@@ -96,27 +96,54 @@ export function HomeScreen() {
   const removeEstimate = useEstimatesStore((s) => s.removeEstimate)
   const updateEstimate = useEstimatesStore((s) => s.updateEstimate)
   const settings = useSettingsStore((s) => s.settings)
+  const canCreate = useAuthStore((s) => s.hasPermission('createEstimates'))
+  const canDelete = useAuthStore((s) => s.hasPermission('deleteJobs'))
+  const canReports = useAuthStore((s) => s.hasPermission('viewReports'))
+  const canFinishedQueues = useAuthStore((s) =>
+    s.hasPermission('viewFinishedQueues'),
+  )
+  const canChangeStatus = useAuthStore((s) =>
+    s.hasPermission('changeJobStatus'),
+  )
+  const canOpenAll = useAuthStore((s) => s.hasPermission('openAllEstimates'))
+  const canEditDrafts = useAuthStore((s) =>
+    s.hasPermission('editDraftEstimates'),
+  )
+  const activeRoleId = useAuthStore((s) => s.activeRoleId)
+
+  const visibleEstimates = useMemo(() => {
+    if (canOpenAll) return estimates
+    if (canEditDrafts) {
+      return estimates.filter((e) => e.status === 'draft')
+    }
+    return []
+  }, [estimates, canOpenAll, canEditDrafts, activeRoleId])
 
   const [filters, setFilters] = useState<EstimateListFilters>(DEFAULT_LIST_FILTERS)
   const [followUpDrafts, setFollowUpDrafts] = useState<Record<string, string>>({})
   const [showAddFinished, setShowAddFinished] = useState(false)
 
   const filtered = useMemo(
-    () => filterAndSortEstimates(estimates, filters),
-    [estimates, filters],
+    () => filterAndSortEstimates(visibleEstimates, filters),
+    [visibleEstimates, filters],
   )
-  const stale = useMemo(() => listStaleFollowUps(estimates), [estimates])
+  const stale = useMemo(
+    () => (canFinishedQueues ? listStaleFollowUps(estimates) : []),
+    [estimates, canFinishedQueues],
+  )
   const dueExtended = useMemo(
-    () => listDueExtendedFollowUps(estimates),
-    [estimates],
+    () => (canFinishedQueues ? listDueExtendedFollowUps(estimates) : []),
+    [estimates, canFinishedQueues],
   )
   const finishedJobs = useMemo(
-    () => listFinishedJobs(estimates).slice(0, 10),
-    [estimates],
+    () =>
+      canFinishedQueues ? listFinishedJobs(estimates).slice(0, 10) : [],
+    [estimates, canFinishedQueues],
   )
   const month = useMemo(() => currentMonthSummary(estimates), [estimates])
 
   const startNew = () => {
+    if (!canCreate) return
     const estimate = createEstimate(settings)
     useEstimatesStore.getState().addEstimate(estimate)
     navigate(`/estimate/${estimate.id}`)
@@ -170,9 +197,9 @@ export function HomeScreen() {
             Estimates
           </h1>
           <p className="mt-1 text-sm text-cream/50">
-            {filtered.length === estimates.length
-              ? `${estimates.length} saved estimate${estimates.length === 1 ? '' : 's'}`
-              : `Showing ${filtered.length} of ${estimates.length}`}
+            {filtered.length === visibleEstimates.length
+              ? `${visibleEstimates.length} saved estimate${visibleEstimates.length === 1 ? '' : 's'}`
+              : `Showing ${filtered.length} of ${visibleEstimates.length}`}
             {month.accepted + month.done > 0 ? (
               <span className="ml-2 text-cream/40">
                 · {month.label}: {formatMoney(month.acceptedRevenue)} accepted
@@ -181,11 +208,14 @@ export function HomeScreen() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <SyncNowButton />
-          <Button variant="secondary" onClick={() => navigate('/reports')}>
-            Reports
-          </Button>
-          <Button onClick={startNew}>+ Start New Estimate</Button>
+          {canReports ? (
+            <Button variant="secondary" onClick={() => navigate('/reports')}>
+              Reports
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button onClick={startNew}>+ Start New Estimate</Button>
+          ) : null}
         </div>
       </div>
 
@@ -324,17 +354,21 @@ export function HomeScreen() {
         </section>
       ) : null}
 
-      {estimates.length === 0 ? (
+      {visibleEstimates.length === 0 ? (
         <div className="rounded-[4px] border border-dashed border-cream/15 bg-deep p-16 text-center">
           <p className="font-display text-xl font-semibold text-cream">
             No estimates yet
           </p>
           <p className="mt-1 text-sm text-cream/50">
-            Create your first bid to get started.
+            {canCreate
+              ? 'Create your first bid to get started.'
+              : 'No estimates you can open with this login.'}
           </p>
-          <div className="mt-5 flex justify-center">
-            <Button onClick={startNew}>+ Start New Estimate</Button>
-          </div>
+          {canCreate ? (
+            <div className="mt-5 flex justify-center">
+              <Button onClick={startNew}>+ Start New Estimate</Button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <>
@@ -472,30 +506,34 @@ export function HomeScreen() {
                             >
                               Open
                             </Button>
-                            <Button
-                              variant="ghost"
-                              onClick={() => {
-                                const copy = duplicate(estimate.id)
-                                if (copy) navigate(`/estimate/${copy.id}`)
-                              }}
-                            >
-                              Duplicate
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    'Delete this estimate? This cannot be undone.',
-                                  )
-                                ) {
-                                  removeEstimate(estimate.id)
-                                }
-                              }}
-                            >
-                              Delete
-                            </Button>
+                            {canCreate ? (
+                              <Button
+                                variant="ghost"
+                                onClick={() => {
+                                  const copy = duplicate(estimate.id)
+                                  if (copy) navigate(`/estimate/${copy.id}`)
+                                }}
+                              >
+                                Duplicate
+                              </Button>
+                            ) : null}
+                            {canDelete ? (
+                              <Button
+                                variant="ghost"
+                                className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      'Delete this estimate? This cannot be undone.',
+                                    )
+                                  ) {
+                                    removeEstimate(estimate.id)
+                                  }
+                                }}
+                              >
+                                Delete
+                              </Button>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -508,6 +546,7 @@ export function HomeScreen() {
         </>
       )}
 
+      {canFinishedQueues ? (
       <section className="mt-6 rounded-[4px] border border-emerald-500/25 bg-emerald-500/5 p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -692,7 +731,7 @@ export function HomeScreen() {
                     <span className="font-semibold text-gold">
                       {formatMoney(totals.grandTotal)}
                     </span>
-                    {estimate.status !== 'done' ? (
+                    {canChangeStatus && estimate.status !== 'done' ? (
                       <Button
                         onClick={() =>
                           updateEstimate(estimate.id, { status: 'done' })
@@ -714,8 +753,9 @@ export function HomeScreen() {
           </ul>
           )}
         </section>
+      ) : null}
 
-      {showAddFinished ? (
+      {showAddFinished && canFinishedQueues ? (
         <AddFinishedJobModal
           settings={settings}
           onClose={() => setShowAddFinished(false)}

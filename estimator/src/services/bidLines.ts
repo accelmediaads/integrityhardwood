@@ -6,7 +6,6 @@ import type {
 import type { BidLineTemplate, Settings } from '../types/settings'
 import { buildDefaultBidLines } from '../data/defaultBidLines'
 import { createId } from '../utils/id'
-import { areaJobType } from './calc'
 import {
   INSTALL_ASPECT_ID,
   JOB_TYPE_ASPECT_PREFIX,
@@ -37,25 +36,6 @@ export function bidTemplateIdForJobType(jobType: string): string {
 /** True when this bid line is managed from an active job type. */
 export function isJobTypeBidLine(line: BidPresentationLine): boolean {
   return Boolean(line.templateId?.startsWith(JOB_TYPE_BID_PREFIX))
-}
-
-/** Unique job types on the estimate (overall + each area). */
-function jobTypesOnEstimate(estimate: Estimate): string[] {
-  const types: string[] = []
-  const seen = new Set<string>()
-  const add = (raw: string) => {
-    const t = raw.trim()
-    if (!t) return
-    const key = t.toLowerCase()
-    if (seen.has(key)) return
-    seen.add(key)
-    types.push(t)
-  }
-  add(estimate.job.jobType)
-  for (const area of estimate.areas ?? []) {
-    add(areaJobType(area, estimate.job.jobType))
-  }
-  return types
 }
 
 /** Copies settings bid line templates onto a new estimate. */
@@ -147,12 +127,15 @@ export function bidLinesOutsideAspects(
   })
 }
 
-/** Customer-facing description text for an aspect, preferring the matching bid line. */
+/** Customer-facing description text for an aspect package on the bid. */
 export function bidDescriptionForAspect(
   aspect: { id: string; label: string; includes: string[]; description: string },
   lines: ResolvedBidLine[],
   estimate?: Estimate,
 ): { richText: string; bullets: string[] } {
+  const aspectText = (aspect.description ?? '').trim()
+  if (aspectText) return { richText: aspectText, bullets: [] }
+
   const rawById = new Map(
     (estimate?.bid?.lines ?? []).map((line) => [line.id, line]),
   )
@@ -162,12 +145,8 @@ export function bidDescriptionForAspect(
   })
   const richText = (match?.description ?? '').trim()
   if (richText) return { richText, bullets: [] }
-  const bullets =
-    aspect.includes.length > 0
-      ? aspect.includes
-      : aspect.description.trim()
-        ? [aspect.description.trim()]
-        : []
+
+  const bullets = aspect.includes.map((item) => item.trim()).filter(Boolean)
   return { richText: '', bullets }
 }
 
@@ -227,71 +206,16 @@ export function normalizeBidLineTemplates(
 }
 
 /**
- * Ensures one bid worksheet line per active job type (overall + each area).
- * Managed lines use `bl_job_*` template ids; unused ones are removed.
- * Settings / custom lines are preserved after the job-type lines.
+ * Strips auto-managed job-type bid lines. Aspects own customer-facing package
+ * rows; settings/custom bid lines are preserved.
  */
 export function syncJobTypeBidLines(estimate: Estimate): BidPresentationLine[] {
-  const jobTypes = jobTypesOnEstimate(estimate)
-  const wanted = new Map(
-    jobTypes.map((jt) => [bidTemplateIdForJobType(jt), jt.trim()] as const),
+  return normalizeBidLines(estimate.bid?.lines).filter(
+    (line) => !isJobTypeBidLine(line),
   )
-
-  const existing = normalizeBidLines(estimate.bid?.lines)
-  const kept = existing.filter((line) => {
-    if (!isJobTypeBidLine(line)) return true
-    return Boolean(line.templateId && wanted.has(line.templateId))
-  })
-
-  const byTemplate = new Map(
-    kept
-      .filter((l) => isJobTypeBidLine(l) && l.templateId)
-      .map((l) => [l.templateId!, l]),
-  )
-
-  const jobLines: BidPresentationLine[] = []
-  for (const jobType of jobTypes) {
-    const label = jobType.trim()
-    const templateId = bidTemplateIdForJobType(label)
-    const current = byTemplate.get(templateId)
-    if (current) {
-      jobLines.push(
-        current.title.trim() === label
-          ? current
-          : { ...current, title: label },
-      )
-      continue
-    }
-    // Skip creating if a manual line already uses this title.
-    if (
-      kept.some(
-        (l) =>
-          !isJobTypeBidLine(l) &&
-          l.title.trim().toLowerCase() === label.toLowerCase(),
-      )
-    ) {
-      continue
-    }
-    jobLines.push({
-      id: createId('bl'),
-      templateId,
-      title: label,
-      description: '',
-    })
-  }
-
-  const otherLines = kept.filter((l) => !isJobTypeBidLine(l))
-  return [...jobLines, ...otherLines]
 }
 
-/** True when job-type bid lines need to be created or removed. */
+/** True when any auto-managed job-type bid line still remains to strip. */
 export function jobTypeBidLinesNeedSync(estimate: Estimate): boolean {
-  const synced = syncJobTypeBidLines(estimate)
-  const current = normalizeBidLines(estimate.bid?.lines)
-  if (synced.length !== current.length) return true
-  const sig = (lines: BidPresentationLine[]) =>
-    lines
-      .map((l) => `${l.templateId ?? ''}:${l.title}`)
-      .join('|')
-  return sig(synced) !== sig(current)
+  return normalizeBidLines(estimate.bid?.lines).some(isJobTypeBidLine)
 }

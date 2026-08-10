@@ -29,11 +29,51 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
 }
 
-export function TextField({ label, id, className, ...props }: TextFieldProps) {
+function spellCheckForInputType(
+  type: string | undefined,
+  spellCheck: boolean | 'true' | 'false' | undefined,
+): boolean {
+  if (spellCheck === true || spellCheck === 'true') return true
+  if (spellCheck === false || spellCheck === 'false') return false
+  const t = type ?? 'text'
+  return (
+    t !== 'password' &&
+    t !== 'email' &&
+    t !== 'url' &&
+    t !== 'tel' &&
+    t !== 'number' &&
+    t !== 'date' &&
+    t !== 'time' &&
+    t !== 'datetime-local' &&
+    t !== 'month' &&
+    t !== 'week' &&
+    t !== 'color' &&
+    t !== 'range' &&
+    t !== 'file' &&
+    t !== 'hidden' &&
+    t !== 'checkbox' &&
+    t !== 'radio'
+  )
+}
+
+export function TextField({
+  label,
+  id,
+  className,
+  type,
+  spellCheck,
+  ...props
+}: TextFieldProps) {
   return (
     <div className={className}>
       {label ? <Label htmlFor={id}>{label}</Label> : null}
-      <input id={id} className={baseField} {...props} />
+      <input
+        id={id}
+        type={type}
+        spellCheck={spellCheckForInputType(type, spellCheck)}
+        className={baseField}
+        {...props}
+      />
     </div>
   )
 }
@@ -95,6 +135,7 @@ export function PasswordField({
         <input
           id={id}
           type={visible ? 'text' : 'password'}
+          spellCheck={false}
           className={`${baseField} pr-10`}
           {...props}
         />
@@ -165,6 +206,7 @@ export function NumberField({
           inputMode="decimal"
           step={step}
           min={min}
+          spellCheck={false}
           className={`${baseField} ${prefix ? 'pl-7' : ''} ${suffix ? 'pr-9' : ''}`}
           value={text}
           onFocus={(e) => {
@@ -213,6 +255,7 @@ export function TextArea({
   className,
   minHeightClass = 'min-h-28',
   rows = 4,
+  spellCheck = true,
   ...props
 }: TextAreaProps) {
   return (
@@ -221,6 +264,7 @@ export function TextArea({
       <textarea
         id={id}
         rows={rows}
+        spellCheck={spellCheck}
         className={`${baseField} ${minHeightClass} resize-y`}
         {...props}
       />

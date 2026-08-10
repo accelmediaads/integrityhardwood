@@ -16,6 +16,7 @@ import {
   roundMoney,
 } from './calc'
 import {
+  hasMixedInstallRefinishRooms,
   resolveRoomScenarioTotals,
   type RoomScenarioPriceRow,
 } from './roomScenarios'
@@ -172,14 +173,11 @@ export function normalizeJobAspect(aspect: JobAspect): JobAspect {
         ? [description]
         : []
       : aspect.includes.map((item) => (item == null ? '' : String(item)))
-  const filled = includes.map((item) => item.trim()).filter(Boolean)
   const groupId = aspect.groupId?.trim() || undefined
-  const rawLabel = aspect.label ?? ''
   return {
     ...aspect,
-    // Keep spaces while typing; only replace when the label is blank/whitespace.
-    label: rawLabel.trim() ? rawLabel : 'Untitled aspect',
-    description: description || (filled.length === 1 ? filled[0] : ''),
+    label: aspect.label ?? '',
+    description,
     includes,
     optional: Boolean(aspect.optional),
     included: aspect.optional ? Boolean(aspect.included) : true,
@@ -647,7 +645,9 @@ export function groupAspectRows(
  * Required aspects: single package uses required-only total; multiple required
  * packages split that total by excluding each within the required-only scope.
  * Every aspect is listed on the bid (including $0).
- * Prefer {@link resolveScenarioTotals} when the job has Install + Refinish rooms.
+ * When the job has both Install and Refinish rooms, bid UI should use
+ * {@link resolveScenarioTotals} instead — aspect deltas mis-price shared
+ * sand/finish labor as a $0 "Refinish" add-on.
  */
 export function resolveAspectTotals(
   estimate: Estimate,
@@ -726,9 +726,10 @@ export function resolveAspectTotals(
     return ao - bo
   })
 
-  // Always show package lines when aspects exist — every aspect gets a price
-  // on the bid (including $0 for empty optional packages).
-  const showAspectPricing = aspects.length > 0
+  // Package lines when aspects exist — except mixed Install+Refinish rooms,
+  // which use Install / Refinish / Combined scenario prices on the bid.
+  const showAspectPricing =
+    aspects.length > 0 && !hasMixedInstallRefinishRooms(tagged)
 
   return {
     aspects: rows,

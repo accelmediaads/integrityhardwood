@@ -1,5 +1,45 @@
-import type { MaterialDef } from '../types/settings'
+import type { FinishKind, MaterialDef } from '../types/settings'
 import { LUMBER_SPECIES, lumberMaterialId, stairPartMaterialId } from '../services/lumber'
+
+/**
+ * Infer finish chemistry from category + name when `finishKind` is unset.
+ * Used for seed data and settings migration.
+ */
+export function inferFinishKind(
+  def: Pick<MaterialDef, 'name' | 'category' | 'finishKind'>,
+): FinishKind | undefined {
+  if (def.finishKind) return def.finishKind
+  const cat = def.category.trim().toLowerCase()
+  const n = def.name.toLowerCase()
+  if (cat === 'oil') return 'oil'
+  if (cat === 'stain') return undefined
+  if (cat === 'sealer') {
+    if (/\boil\b/.test(n) && !/water/.test(n)) return 'oil_based'
+    return 'waterborne'
+  }
+  if (cat !== 'finish') return undefined
+  if (/rubio|monocoat|impacto|miracle oil/.test(n)) return 'oil'
+  if (
+    /oil[- ]based|oil based poly|poly oil|all court poly oil|duraseal oil-based/.test(
+      n,
+    )
+  ) {
+    return 'oil_based'
+  }
+  if (/\boil\b/.test(n) && /poly|finish/.test(n) && !/water/.test(n)) {
+    return 'oil_based'
+  }
+  return 'waterborne'
+}
+
+/** Stamp inferred `finishKind` onto finish / oil / sealer catalog rows. */
+export function withInferredFinishKinds(materials: MaterialDef[]): MaterialDef[] {
+  return materials.map((m) => {
+    const finishKind = inferFinishKind(m)
+    if (!finishKind || m.finishKind === finishKind) return m
+    return { ...m, finishKind }
+  })
+}
 
 const ADHESIVE_ID = 'mat_adhesive_wood'
 
@@ -24,6 +64,7 @@ export function buildDefaultMaterials(): MaterialDef[] {
       coats: 3,
       widthIn: 0,
       adhesiveId: '',
+      finishKind: 'waterborne',
     },
     {
       id: 'mat_ob_poly',
@@ -35,22 +76,24 @@ export function buildDefaultMaterials(): MaterialDef[] {
       coats: 3,
       widthIn: 0,
       adhesiveId: '',
+      finishKind: 'oil_based',
     },
     {
       id: 'mat_sealer',
       name: 'Sealer',
-      category: 'finish',
+      category: 'sealer',
       unit: 'gallon',
       unitPrice: 40,
       coverageSqFt: 500,
       coats: 1,
       widthIn: 0,
       adhesiveId: '',
+      finishKind: 'waterborne',
     },
     {
       id: 'mat_stain',
       name: 'Stain',
-      category: 'finish',
+      category: 'stain',
       unit: 'gallon',
       unitPrice: 50,
       coverageSqFt: 400,
@@ -126,12 +169,14 @@ export function buildDefaultMaterials(): MaterialDef[] {
     if (!byId.has(m.id)) byId.set(m.id, m)
   }
   // Apply Rustic pricing over the LOBA/Pallmann items it duplicates.
-  return [...byId.values()].map((m) => ({
-    ...(m.id in RUSTIC_PRICE_OVERRIDES
-      ? { ...m, unitPrice: RUSTIC_PRICE_OVERRIDES[m.id] }
-      : m),
-    supplier: CATALOG_SUPPLIER,
-  }))
+  return withInferredFinishKinds(
+    [...byId.values()].map((m) => ({
+      ...(m.id in RUSTIC_PRICE_OVERRIDES
+        ? { ...m, unitPrice: RUSTIC_PRICE_OVERRIDES[m.id] }
+        : m),
+      supplier: CATALOG_SUPPLIER,
+    })),
+  )
 }
 
 /** Supplier name applied to the Pallmann product line. */

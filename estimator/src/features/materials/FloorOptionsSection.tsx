@@ -318,8 +318,9 @@ export function FloorOptionsSection({
         </h3>
         <p className="mt-1 text-xs text-cream/45">
           Check finishes to show on the customer bid. Select one to load it into
-          Materials. Added price is the material cost for this job (coverage ×
-          coats × waste).
+          Materials and swap companion sealers / worksheet coat lines for that
+          finish system (waterborne, oil-based poly, or penetrating oil). Added
+          price includes the topcoat plus system companions.
         </p>
 
         {finishChoices.length === 0 ? (
@@ -364,6 +365,9 @@ export function FloorOptionsSection({
                     <div className="mt-0.5 text-[0.65rem] text-cream/40">
                       {formatMoney(choice.unitPrice)}/{choice.unit}
                       {choice.coats > 1 ? ` · ${choice.coats} coats` : ''}
+                      {choice.finishKindLabel
+                        ? ` · ${choice.finishKindLabel}`
+                        : ''}
                     </div>
                   </div>
                   <div className="text-right">
@@ -404,8 +408,9 @@ export function FloorOptionsSection({
         ) : null}
         {acceptedFinishId ? (
           <p className="mt-3 text-xs text-green-400/80">
-            Chosen finish is on Materials. Press Unselect to clear, or Select a
-            different finish to switch.
+            Chosen finish is on Materials with its system companions. Worksheet
+            coat lines match that finish system. Press Unselect to clear the
+            topcoat, or Select a different finish to switch systems.
           </p>
         ) : null}
       </div>

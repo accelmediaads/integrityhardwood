@@ -275,6 +275,8 @@ function materialIdsForJobType(
 ): string[] {
   const normalized = jobType.toLowerCase()
   const finishes = catalog.filter((m) => m.category === 'finish')
+  const sealers = catalog.filter((m) => m.category === 'sealer')
+  const stains = catalog.filter((m) => m.category === 'stain')
   const abrasives = catalog.filter((m) => m.category === 'abrasive')
   const adhesives = catalog.filter((m) => m.category === 'adhesive')
 
@@ -308,9 +310,8 @@ function materialIdsForJobType(
     (normalized.includes('clean') && normalized.includes('coat'))
   ) {
     return [
-      ...finishes
-        .filter((m) => /poly|sealer/i.test(m.name))
-        .map((m) => m.id),
+      ...finishes.filter((m) => /poly|sealer/i.test(m.name)).map((m) => m.id),
+      ...sealers.map((m) => m.id),
       ...abrasives
         .filter((m) => /screen|pad|maroon|buff/i.test(m.name))
         .map((m) => m.id),
@@ -320,9 +321,9 @@ function materialIdsForJobType(
     const fasteners = catalog.filter((m) => m.category === 'fastener')
     const fillers = catalog.filter((m) => m.category === 'filler')
     return [
-      ...finishes
-        .filter((m) => /stain|sealer/i.test(m.name))
-        .map((m) => m.id),
+      ...stains.map((m) => m.id),
+      ...sealers.map((m) => m.id),
+      ...finishes.filter((m) => /stain|sealer/i.test(m.name)).map((m) => m.id),
       ...adhesives.map((m) => m.id),
       ...fasteners.map((m) => m.id),
       ...fillers.map((m) => m.id),

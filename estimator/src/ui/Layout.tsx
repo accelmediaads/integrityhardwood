@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { roleLabel } from '../services/auth'
+import { appVersionLabel } from '../appVersion'
 import { LoginScreen } from '../screens/LoginScreen'
 import { useAuthStore } from '../store/useAuthStore'
+import { useSyncStore } from '../store/useSyncStore'
 import { applyColorMode, useUiStore, type ColorMode } from '../store/useUiStore'
 import { Button } from './Button'
 
@@ -12,6 +13,44 @@ function navClass({ isActive }: { isActive: boolean }): string {
       ? 'text-gold'
       : 'text-cream/60 hover:text-cream'
   }`
+}
+
+function formatSyncedAt(ts: number | null): string {
+  if (!ts) return ''
+  return new Date(ts).toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function SyncStatusChip() {
+  const status = useSyncStore((s) => s.status)
+  const lastSyncedAt = useSyncStore((s) => s.lastSyncedAt)
+  const errorMessage = useSyncStore((s) => s.errorMessage)
+
+  let label = lastSyncedAt
+    ? `Synced ${formatSyncedAt(lastSyncedAt)}`
+    : 'Waiting to sync'
+  let className = 'text-cream/45'
+  if (status === 'syncing') {
+    label = 'Syncing…'
+    className = 'text-gold'
+  } else if (status === 'offline') {
+    label = 'Offline — will sync when connected'
+    className = 'text-amber-400/90'
+  } else if (status === 'error') {
+    label = errorMessage || 'Sync error'
+    className = 'text-red-400'
+  }
+
+  return (
+    <span
+      className={`max-w-[14rem] truncate text-[0.65rem] tracking-[0.04em] ${className}`}
+      title={errorMessage || label}
+    >
+      {label}
+    </span>
+  )
 }
 
 function ThemeToggle() {
@@ -52,9 +91,12 @@ function ThemeToggle() {
 
 export function Layout() {
   const colorMode = useUiStore((s) => s.colorMode)
-  const role = useAuthStore((s) => s.role)
+  const activeRole = useAuthStore((s) => s.activeRole())
+  const activeRoleId = useAuthStore((s) => s.activeRoleId)
   const logout = useAuthStore((s) => s.logout)
-  const isOwner = role === 'owner'
+  const canSettings = useAuthStore((s) => s.hasPermission('manageSettings'))
+  const canReports = useAuthStore((s) => s.hasPermission('viewReports'))
+  const canSchedule = useAuthStore((s) => s.hasPermission('viewSchedule'))
   const [authReady, setAuthReady] = useState(() =>
     useAuthStore.persist.hasHydrated(),
   )
@@ -75,7 +117,7 @@ export function Layout() {
     return <div className="min-h-full bg-dark" aria-busy="true" />
   }
 
-  if (!role) {
+  if (!activeRoleId || !activeRole) {
     return (
       <div className="flex min-h-full flex-col">
         <LoginScreen />
@@ -96,26 +138,31 @@ export function Layout() {
                 Integrity Hardwood
               </span>
               <span className="mt-0.5 text-[0.6rem] uppercase tracking-[0.3em] text-gold">
-                Estimator
+                {appVersionLabel()}
               </span>
             </span>
           </NavLink>
           <div className="flex flex-wrap items-center gap-3">
+            <SyncStatusChip />
             <span className="text-[0.65rem] uppercase tracking-[0.14em] text-cream/45">
-              {roleLabel(role)}
+              {activeRole.name}
             </span>
             <ThemeToggle />
             <nav className="flex items-center gap-1 sm:gap-2">
               <NavLink to="/" end className={navClass}>
                 Estimates
               </NavLink>
-              <NavLink to="/schedule" className={navClass}>
-                Schedule
-              </NavLink>
-              <NavLink to="/reports" className={navClass}>
-                Reports
-              </NavLink>
-              {isOwner ? (
+              {canSchedule ? (
+                <NavLink to="/schedule" className={navClass}>
+                  Schedule
+                </NavLink>
+              ) : null}
+              {canReports ? (
+                <NavLink to="/reports" className={navClass}>
+                  Reports
+                </NavLink>
+              ) : null}
+              {canSettings ? (
                 <NavLink to="/settings" className={navClass}>
                   Settings
                 </NavLink>

@@ -1,10 +1,19 @@
+import { useMemo, useState } from 'react'
 import { useSettingsStore } from '../../store/useSettingsStore'
 import type {
   Estimate,
   JobAspect,
   JobAspectGroup,
+  LineItem,
 } from '../../types/estimate'
-import { formatMoney } from '../../services/calc'
+import type { Settings } from '../../types/settings'
+import {
+  formatMoney,
+  lineItemTotal,
+  totalStairRises,
+} from '../../services/calc'
+import { laborPoolSqFtForScopedItem } from '../../services/materialPools'
+import { lineItemFromCategory } from '../../services/jobTypeProfile'
 import {
   createJobAspect,
   createJobAspectGroup,
@@ -20,6 +29,7 @@ import {
 } from '../../services/jobAspects'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
+import { BulletTextArea } from '../../ui/BulletTextArea'
 import { TextField } from '../../ui/inputs'
 import {
   DragHandle,
@@ -28,19 +38,138 @@ import {
   withContiguousSortOrder,
 } from '../../ui/sortable'
 
+const selectField =
+  'w-full rounded-[4px] border border-cream/15 bg-dark/50 px-3 py-2 text-sm text-cream outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/25'
+
+const pickerSelect =
+  'rounded-[4px] border border-cream/15 bg-dark/50 px-3 py-2 text-sm text-cream outline-none focus:border-gold focus:ring-2 focus:ring-gold/25'
+
 interface JobAspectsSectionProps {
   estimate: Estimate
   onChange: (patch: {
     jobAspects?: JobAspect[]
     jobAspectGroups?: JobAspectGroup[]
     omittedAspectIds?: string[]
+    omittedCategoryKeys?: string[]
+    lineItems?: LineItem[]
   }) => void
+}
+
+/** Worksheet category names available to attach to an aspect. */
+function worksheetItemNames(estimate: Estimate, categoryNames: string[]): string[] {
+  const names = new Set<string>()
+  // Prefer categories already on the worksheet (those carry real prices).
+  for (const item of estimate.lineItems) {
+    const trimmed = item.category.trim()
+    if (trimmed) names.add(trimmed)
+  }
+  for (const name of categoryNames) {
+    const trimmed = name.trim()
+    if (trimmed) names.add(trimmed)
+  }
+  return [...names].sort((a, b) => a.localeCompare(b))
+}
+
+/** Floor sq ft used to size auto worksheet lines for option price labels. */
+function estimateJobSquareFeet(estimate: Estimate): number {
+  if (estimate.areas.length === 0) return estimate.job.squareFeet || 0
+  const nonPatch = estimate.areas
+    .filter((a) => !a.parentId)
+    .reduce((sum, a) => sum + a.length * a.width, 0)
+  if (nonPatch > 0) return nonPatch
+  return estimate.areas.reduce((sum, a) => sum + a.length * a.width, 0)
+}
+
+/** Label for a worksheet category option, with current line total when present. */
+function worksheetOptionLabel(
+  name: string,
+  estimate: Estimate,
+  settings: Settings,
+): string {
+  const matching = estimate.lineItems.filter(
+    (item) => item.category.trim() === name,
+  )
+  if (matching.length === 0) return name
+  const jobSqFt = estimateJobSquareFeet(estimate)
+  const stairRises = totalStairRises(estimate.areas)
+  const total = matching.reduce((sum, item) => {
+    const poolSqFt = laborPoolSqFtForScopedItem(
+      item,
+      estimate.areas,
+      estimate.job.jobType,
+      jobSqFt,
+      settings,
+    )
+    return sum + lineItemTotal(item, poolSqFt, stairRises)
+  }, 0)
+  return `${name} · ${formatMoney(total)}`
+}
+
+/**
+ * When an include row switches worksheet categories, retag matching labor lines
+ * onto this aspect (and clear the previous category's tag on this aspect).
+ */
+function retagWorksheetInclude(
+  lineItems: LineItem[],
+  aspectId: string,
+  previousCategory: string,
+  nextCategory: string,
+): LineItem[] {
+  const prev = previousCategory.trim()
+  const next = nextCategory.trim()
+  if (prev === next) return lineItems
+  return lineItems.map((item) => {
+    const cat = item.category.trim()
+    if (prev && cat === prev && item.aspectId === aspectId) {
+      return { ...item, aspectId: undefined }
+    }
+    if (next && cat === next) {
+      return { ...item, aspectId }
+    }
+    return item
+  })
+}
+
+/**
+ * Retag matching worksheet lines onto the aspect. If the category is not on
+ * the worksheet yet, seed a priced line from Settings so the package amount
+ * updates immediately.
+ */
+function applyWorksheetInclude(
+  estimate: Estimate,
+  settings: Settings,
+  aspectId: string,
+  previousCategory: string,
+  nextCategory: string,
+): { lineItems: LineItem[]; createdCategoryKey?: string } {
+  const next = nextCategory.trim()
+  let lineItems = retagWorksheetInclude(
+    estimate.lineItems,
+    aspectId,
+    previousCategory,
+    nextCategory,
+  )
+  if (!next) return { lineItems }
+
+  const hasMatch = lineItems.some((item) => item.category.trim() === next)
+  if (hasMatch) return { lineItems }
+
+  const cat = settings.categories.find((c) => c.name.trim() === next)
+  if (!cat) return { lineItems }
+
+  const created = lineItemFromCategory(cat, settings)
+  return {
+    lineItems: [...lineItems, { ...created, aspectId }],
+    createdCategoryKey: next.toLowerCase(),
+  }
 }
 
 function AspectCard({
   aspect,
   groups,
   price,
+  worksheetOptions,
+  optionLabel,
   canRemove,
   onUpdate,
   onRemove,
@@ -51,14 +180,30 @@ function AspectCard({
   aspect: JobAspect
   groups: JobAspectGroup[]
   price: number
+  worksheetOptions: string[]
+  optionLabel: (name: string) => string
   canRemove: boolean
   onUpdate: (id: string, patch: Partial<JobAspect>) => void
   onRemove: (id: string) => void
-  onAddInclude: (aspectId: string) => void
+  onAddInclude: (aspectId: string, category: string) => void
   onUpdateInclude: (aspectId: string, index: number, value: string) => void
   onRemoveInclude: (aspectId: string, index: number) => void
 }) {
   const { attributes, listeners, setNodeRef, style } = useRowSortable(aspect.id)
+  const [pendingCategory, setPendingCategory] = useState('')
+  const selectedElsewhere = new Set(
+    aspect.includes.map((item) => item.trim()).filter(Boolean),
+  )
+  const addableOptions = worksheetOptions.filter(
+    (name) => !selectedElsewhere.has(name),
+  )
+
+  const commitPending = () => {
+    const category = pendingCategory.trim()
+    if (!category) return
+    onAddInclude(aspect.id, category)
+    setPendingCategory('')
+  }
 
   return (
     <li
@@ -74,7 +219,7 @@ function AspectCard({
               listeners={listeners}
               className="mt-6"
             />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-2">
               <TextField
                 label="Label"
                 value={aspect.label}
@@ -83,10 +228,22 @@ function AspectCard({
                 }
                 onBlur={() => {
                   const trimmed = aspect.label.trim()
-                  if (trimmed && trimmed !== aspect.label) {
+                  if (trimmed !== aspect.label) {
                     onUpdate(aspect.id, { label: trimmed })
                   }
                 }}
+              />
+              <BulletTextArea
+                id={`${aspect.id}-bid-description`}
+                label="Description"
+                rows={3}
+                minHeightClass="min-h-20"
+                value={aspect.description}
+                placeholder="Scope the customer sees under this package on the bid…"
+                hint="Shown on the customer bid under this aspect’s label"
+                onValueChange={(v) =>
+                  onUpdate(aspect.id, { description: v })
+                }
               />
             </div>
           </div>
@@ -96,7 +253,7 @@ function AspectCard({
                 Group
               </label>
               <select
-                className="w-full rounded-[4px] border border-cream/15 bg-dark/50 px-3 py-2 text-sm text-cream outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/25"
+                className={selectField}
                 value={aspect.groupId ?? ''}
                 onChange={(e) =>
                   onUpdate(aspect.id, {
@@ -166,43 +323,86 @@ function AspectCard({
       <div className="mt-3 border-t border-cream/10 pt-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-gold">
-            What&apos;s included
+            Worksheet items
           </span>
-          <Button
-            variant="ghost"
-            className="!px-2 !py-1 text-[0.65rem] uppercase tracking-[0.1em]"
-            onClick={() => onAddInclude(aspect.id)}
-          >
-            + Add item
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={pendingCategory}
+              onChange={(e) => setPendingCategory(e.target.value)}
+              className={pickerSelect}
+              aria-label="Worksheet item to add"
+              disabled={addableOptions.length === 0}
+            >
+              <option value="">
+                {addableOptions.length === 0
+                  ? 'All worksheet items added'
+                  : 'Choose worksheet item…'}
+              </option>
+              {addableOptions.map((name) => (
+                <option key={name} value={name}>
+                  {optionLabel(name)}
+                </option>
+              ))}
+            </select>
+            <Button
+              variant="ghost"
+              className="!px-2 !py-1 text-[0.65rem] uppercase tracking-[0.1em]"
+              onClick={commitPending}
+              disabled={!pendingCategory.trim()}
+            >
+              + Add item
+            </Button>
+          </div>
         </div>
         {aspect.includes.length === 0 ? (
           <p className="text-xs text-cream/35">
-            No scope items yet. Add what this package covers for the customer
-            bid.
+            Tag worksheet labor categories to this package for pricing. Client
+            copy lives in Bid description above.
           </p>
         ) : (
           <ul className="space-y-2">
-            {aspect.includes.map((item, index) => (
-              <li key={`${aspect.id}-inc-${index}`} className="flex gap-2">
-                <TextField
-                  className="flex-1"
-                  value={item}
-                  placeholder="e.g. Carpet removal"
-                  onChange={(e) =>
-                    onUpdateInclude(aspect.id, index, e.target.value)
-                  }
-                />
-                <button
-                  type="button"
-                  onClick={() => onRemoveInclude(aspect.id, index)}
-                  className="shrink-0 rounded px-2 py-1 text-[0.65rem] uppercase tracking-[0.1em] text-cream/40 transition hover:bg-cream/5 hover:text-red-300"
-                  aria-label="Remove include item"
-                >
-                  ✕
-                </button>
-              </li>
-            ))}
+            {aspect.includes.map((item, index) => {
+              const trimmed = item.trim()
+              const options = worksheetOptions.filter(
+                (name) => name === trimmed || !selectedElsewhere.has(name),
+              )
+              const custom =
+                trimmed && !worksheetOptions.includes(trimmed) ? trimmed : ''
+              return (
+                <li key={`${aspect.id}-inc-${index}`} className="flex gap-2">
+                  <div className="flex-1">
+                    <select
+                      className={selectField}
+                      value={trimmed}
+                      aria-label="Worksheet item to include"
+                      onChange={(e) =>
+                        onUpdateInclude(aspect.id, index, e.target.value)
+                      }
+                    >
+                      <option value="">Choose worksheet item…</option>
+                      {custom ? (
+                        <option value={custom}>
+                          {optionLabel(custom)} (custom)
+                        </option>
+                      ) : null}
+                      {options.map((name) => (
+                        <option key={name} value={name}>
+                          {optionLabel(name)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveInclude(aspect.id, index)}
+                    className="shrink-0 rounded px-2 py-1 text-[0.65rem] uppercase tracking-[0.1em] text-cream/40 transition hover:bg-cream/5 hover:text-red-300"
+                    aria-label="Remove include item"
+                  >
+                    ✕
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>
@@ -215,6 +415,8 @@ function GroupSection({
   sectionAspects,
   groups,
   packages,
+  worksheetOptions,
+  optionLabel,
   aspectCount: _aspectCount,
   onUpdateGroup,
   onRemoveGroup,
@@ -230,6 +432,8 @@ function GroupSection({
   sectionAspects: JobAspect[]
   groups: JobAspectGroup[]
   packages: ReturnType<typeof resolveAspectTotals>
+  worksheetOptions: string[]
+  optionLabel: (name: string) => string
   aspectCount: number
   onUpdateGroup: (id: string, patch: Partial<JobAspectGroup>) => void
   onRemoveGroup: (id: string) => void
@@ -237,7 +441,7 @@ function GroupSection({
   onReorderAspects: (next: JobAspect[]) => void
   onUpdateAspect: (id: string, patch: Partial<JobAspect>) => void
   onRemoveAspect: (id: string) => void
-  onAddInclude: (aspectId: string) => void
+  onAddInclude: (aspectId: string, category: string) => void
   onUpdateInclude: (aspectId: string, index: number, value: string) => void
   onRemoveInclude: (aspectId: string, index: number) => void
 }) {
@@ -301,6 +505,8 @@ function GroupSection({
               key={aspect.id}
               aspect={aspect}
               groups={groups}
+              worksheetOptions={worksheetOptions}
+              optionLabel={optionLabel}
               price={
                 packages.aspects.find((r) => r.id === aspect.id)?.amount ?? 0
               }
@@ -339,19 +545,40 @@ export function JobAspectsSection({
     jobAspectGroups: groups,
   })
   const sections = organizeAspectsForEditor(aspects, groups)
+  const worksheetOptions = useMemo(
+    () =>
+      worksheetItemNames(
+        estimate,
+        settings.categories.map((c) => c.name),
+      ),
+    [estimate.lineItems, settings.categories],
+  )
+  const optionLabel = useMemo(
+    () => (name: string) => worksheetOptionLabel(name, estimate, settings),
+    [estimate, settings],
+  )
 
   const commit = (
     nextAspects: JobAspect[],
     nextGroups: JobAspectGroup[] = groups,
     omittedAspectIds?: string[],
+    lineItems?: LineItem[],
+    omittedCategoryKeys?: string[],
   ) => {
     onChange({
       ...syncAspectGroupMembership(nextAspects, nextGroups),
       ...(omittedAspectIds != null ? { omittedAspectIds } : {}),
+      ...(lineItems != null ? { lineItems } : {}),
+      ...(omittedCategoryKeys != null ? { omittedCategoryKeys } : {}),
     })
   }
 
-  const updateAspect = (id: string, patch: Partial<JobAspect>) => {
+  const updateAspect = (
+    id: string,
+    patch: Partial<JobAspect>,
+    lineItems?: LineItem[],
+    omittedCategoryKeys?: string[],
+  ) => {
     commit(
       aspects.map((a) => {
         if (a.id !== id) return a
@@ -359,6 +586,10 @@ export function JobAspectsSection({
         if (!next.optional) next.included = true
         return next
       }),
+      groups,
+      undefined,
+      lineItems,
+      omittedCategoryKeys,
     )
   }
 
@@ -378,7 +609,10 @@ export function JobAspectsSection({
     const omittedAspectIds = shouldOmit
       ? [...new Set([...(estimate.omittedAspectIds ?? []), id])]
       : estimate.omittedAspectIds
-    commit(nextAspects, groups, omittedAspectIds)
+    const lineItems = estimate.lineItems.map((item) =>
+      item.aspectId === id ? { ...item, aspectId: undefined } : item,
+    )
+    commit(nextAspects, groups, omittedAspectIds, lineItems)
   }
 
   const addGroup = () => {
@@ -402,33 +636,71 @@ export function JobAspectsSection({
     )
   }
 
-  const addInclude = (aspectId: string) => {
+  const addInclude = (aspectId: string, category: string) => {
     const aspect = aspects.find((a) => a.id === aspectId)
-    if (!aspect) return
-    updateAspect(aspectId, { includes: [...aspect.includes, ''] })
+    const trimmed = category.trim()
+    if (!aspect || !trimmed) return
+    if (aspect.includes.some((item) => item.trim() === trimmed)) return
+    const includes = [...aspect.includes.filter((item) => item.trim()), trimmed]
+    const applied = applyWorksheetInclude(
+      estimate,
+      settings,
+      aspectId,
+      '',
+      trimmed,
+    )
+    const omittedCategoryKeys = applied.createdCategoryKey
+      ? (estimate.omittedCategoryKeys ?? []).filter(
+          (k) => k !== applied.createdCategoryKey,
+        )
+      : undefined
+    updateAspect(
+      aspectId,
+      { includes },
+      applied.lineItems,
+      omittedCategoryKeys,
+    )
   }
 
   const updateInclude = (aspectId: string, index: number, value: string) => {
     const aspect = aspects.find((a) => a.id === aspectId)
     if (!aspect) return
+    const previous = aspect.includes[index] ?? ''
     const includes = aspect.includes.map((item, i) =>
       i === index ? value : item,
     )
-    updateAspect(aspectId, {
-      includes,
-      description:
-        includes.map((s) => s.trim()).filter(Boolean).length === 1
-          ? includes.map((s) => s.trim()).filter(Boolean)[0]
-          : aspect.description,
-    })
+    const applied = applyWorksheetInclude(
+      estimate,
+      settings,
+      aspectId,
+      previous,
+      value,
+    )
+    const omittedCategoryKeys = applied.createdCategoryKey
+      ? (estimate.omittedCategoryKeys ?? []).filter(
+          (k) => k !== applied.createdCategoryKey,
+        )
+      : undefined
+    updateAspect(
+      aspectId,
+      { includes },
+      applied.lineItems,
+      omittedCategoryKeys,
+    )
   }
 
   const removeInclude = (aspectId: string, index: number) => {
     const aspect = aspects.find((a) => a.id === aspectId)
     if (!aspect) return
-    updateAspect(aspectId, {
-      includes: aspect.includes.filter((_, i) => i !== index),
-    })
+    const removed = aspect.includes[index] ?? ''
+    updateAspect(
+      aspectId,
+      {
+        includes: aspect.includes.filter((_, i) => i !== index),
+      },
+      applyWorksheetInclude(estimate, settings, aspectId, removed, '')
+        .lineItems,
+    )
   }
 
   /** Rebuild global aspect order after dragging within one section. */
@@ -455,6 +727,8 @@ export function JobAspectsSection({
 
   const aspectCardProps = {
     groups,
+    worksheetOptions,
+    optionLabel,
     canRemove: true,
     onUpdate: updateAspect,
     onRemove: removeAspect,
@@ -469,10 +743,10 @@ export function JobAspectsSection({
       title="Job aspects"
       variant="section"
       collapsedSummary={
-        packages.showAspectPricing
-          ? `${aspects.length} package${aspects.length === 1 ? '' : 's'} · ${formatMoney(packages.fullScopeTotal)} full scope`
-            : scenarios.showScenarioPricing
-            ? `Install ${formatMoney(scenarios.installAloneTotal)} · Refinish ${formatMoney(scenarios.refinishAloneTotal)} · Both ${formatMoney(scenarios.combinedTotal)}`
+        scenarios.showScenarioPricing
+          ? `Install ${formatMoney(scenarios.installAloneTotal)} · Refinish ${formatMoney(scenarios.refinishAloneTotal)} · Both ${formatMoney(scenarios.combinedTotal)}`
+          : packages.showAspectPricing
+            ? `${aspects.length} package${aspects.length === 1 ? '' : 's'} · ${formatMoney(packages.fullScopeTotal)} full scope`
             : groups.length > 0
               ? `${groups.length} group${groups.length === 1 ? '' : 's'} · ${aspects.length} aspect${aspects.length === 1 ? '' : 's'}`
               : `${aspects.length} aspect${aspects.length === 1 ? '' : 's'}`
@@ -483,6 +757,7 @@ export function JobAspectsSection({
           Job aspects are added automatically from each room&apos;s job type
           (and the overall job type). Extra types (like Clear Recoat on an Install
           job) are optional add-ons priced from their tagged labor and materials.
+          Edit each aspect&apos;s bid description for what the customer sees.
           Demolition stays optional. Stairs get their own aspect when you add a
           staircase. Drag to reorder.
         </p>
@@ -529,6 +804,8 @@ export function JobAspectsSection({
                   sectionAspects={sectionAspects}
                   groups={groups}
                   packages={packages}
+                  worksheetOptions={worksheetOptions}
+                  optionLabel={optionLabel}
                   aspectCount={aspects.length}
                   onUpdateGroup={updateGroup}
                   onRemoveGroup={removeGroup}
@@ -583,7 +860,23 @@ export function JobAspectsSection({
         )}
       </div>
 
-      {packages.showAspectPricing ? (
+      {scenarios.showScenarioPricing ? (
+        <div className="mt-4 space-y-1 border-t border-cream/10 pt-3 text-sm text-cream/70">
+          {scenarios.scenarios.map((row) => (
+            <div
+              key={row.id}
+              className={
+                row.id === 'combined'
+                  ? 'flex justify-between font-display text-base font-semibold text-gold'
+                  : 'flex justify-between'
+              }
+            >
+              <span>{row.label}</span>
+              <span>{formatMoney(row.amount)}</span>
+            </div>
+          ))}
+        </div>
+      ) : packages.showAspectPricing ? (
         <div className="mt-4 space-y-1 border-t border-cream/10 pt-3 text-sm text-cream/70">
           <div className="flex justify-between">
             <span>Without optional work</span>
@@ -599,22 +892,6 @@ export function JobAspectsSection({
             <span>Full scope</span>
             <span>{formatMoney(packages.fullScopeTotal)}</span>
           </div>
-        </div>
-      ) : scenarios.showScenarioPricing ? (
-        <div className="mt-4 space-y-1 border-t border-cream/10 pt-3 text-sm text-cream/70">
-          {scenarios.scenarios.map((row) => (
-            <div
-              key={row.id}
-              className={
-                row.id === 'combined'
-                  ? 'flex justify-between font-display text-base font-semibold text-gold'
-                  : 'flex justify-between'
-              }
-            >
-              <span>{row.label}</span>
-              <span>{formatMoney(row.amount)}</span>
-            </div>
-          ))}
         </div>
       ) : (
         <p className="mt-3 text-xs text-cream/40">

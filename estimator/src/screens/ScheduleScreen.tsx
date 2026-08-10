@@ -7,6 +7,7 @@ import { listScheduledJobs } from '../services/schedule'
 import { statusBadgeLabel } from '../services/followUp'
 import { formatDate, todayIso } from '../utils/date'
 import { Button } from '../ui/Button'
+import { useAuthStore } from '../store/useAuthStore'
 import type { EstimateStatus } from '../types/estimate'
 
 const statusStyles: Record<EstimateStatus, string> = {
@@ -37,6 +38,7 @@ function monthTitle(key: string): string {
 export function ScheduleScreen() {
   const navigate = useNavigate()
   const estimates = useEstimatesStore((s) => s.estimates)
+  const canOpenEstimate = useAuthStore((s) => s.canOpenEstimate)
   const [view, setView] = useState<ViewMode>('month')
   const [monthKey, setMonthKey] = useState(() => todayIso().slice(0, 7))
   const [yearKey, setYearKey] = useState(() => todayIso().slice(0, 4))
@@ -168,13 +170,19 @@ export function ScheduleScreen() {
                       {formatDate(completionDate)}
                     </td>
                     <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        className="font-display text-base font-semibold text-cream transition hover:text-gold"
-                        onClick={() => navigate(`/estimate/${estimate.id}`)}
-                      >
-                        {estimate.customer.name || 'Untitled'}
-                      </button>
+                      {canOpenEstimate(estimate) ? (
+                        <button
+                          type="button"
+                          className="font-display text-base font-semibold text-cream transition hover:text-gold"
+                          onClick={() => navigate(`/estimate/${estimate.id}`)}
+                        >
+                          {estimate.customer.name || 'Untitled'}
+                        </button>
+                      ) : (
+                        <span className="font-display text-base font-semibold text-cream">
+                          {estimate.customer.name || 'Untitled'}
+                        </span>
+                      )}
                       {estimate.customer.city ? (
                         <div className="text-xs text-cream/40">
                           {estimate.customer.city}
@@ -200,12 +208,16 @@ export function ScheduleScreen() {
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          onClick={() => navigate(`/estimate/${estimate.id}`)}
-                        >
-                          Open
-                        </Button>
+                        {canOpenEstimate(estimate) ? (
+                          <Button
+                            variant="ghost"
+                            onClick={() =>
+                              navigate(`/estimate/${estimate.id}`)
+                            }
+                          >
+                            Open
+                          </Button>
+                        ) : null}
                         <Button
                           variant="ghost"
                           title={
