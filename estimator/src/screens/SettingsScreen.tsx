@@ -198,7 +198,6 @@ const NUMERIC_CAT_KEYS = new Set([
   'hoursPer1000SqFt',
   'hourlyRate',
   'materialsPerSqFt',
-  'defaultMaterials',
 ])
 
 function compareCategories(
@@ -286,9 +285,8 @@ const CATEGORY_COLUMNS: ColumnDef[] = [
   { key: 'defaultHours', label: 'Default Hours' },
   { key: 'hoursPer1000SqFt', label: 'Hrs / 1k ft²' },
   { key: 'autoHours', label: 'Per 1k ft²' },
-  { key: 'hourlyRate', label: 'Rate' },
+  { key: 'hourlyRate', label: 'Rate (blank = default)' },
   { key: 'materialsPerSqFt', label: 'Mat $/ft²' },
-  { key: 'defaultMaterials', label: 'Materials' },
 ]
 
 /** Default widths (px) for every possible categories-table column. */
@@ -299,7 +297,6 @@ const CATEGORY_COL_WIDTHS: Record<string, number> = {
   autoHours: 88,
   hourlyRate: 140,
   materialsPerSqFt: 112,
-  defaultMaterials: 120,
   __actions: 112,
 }
 
@@ -1019,18 +1016,6 @@ function CategoriesCard({
                   }
                 />
               ) : null}
-              {show('defaultMaterials') ? (
-                <SortableTh
-                  label="Materials"
-                  sortKey="defaultMaterials"
-                  align="right"
-                  sort={sort}
-                  onSort={onSort}
-                  resize={
-                    <ResizeHandle table={tableId} colKey="defaultMaterials" />
-                  }
-                />
-              ) : null}
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -1155,23 +1140,6 @@ function CategoriesCard({
                             autoMaterials: materialsPerSqFt > 0,
                           })
                         }}
-                        className={cellInput}
-                      />
-                    </td>
-                  ) : null}
-                  {show('defaultMaterials') ? (
-                    <td className="px-3 py-1.5">
-                      <input
-                        type="number"
-                        step="any"
-                        min={0}
-                        value={cat.defaultMaterials}
-                        onChange={(e) =>
-                          updateCategory(cat.id, {
-                            defaultMaterials: Number(e.target.value) || 0,
-                            autoMaterials: false,
-                          })
-                        }
                         className={cellInput}
                       />
                     </td>
@@ -1667,6 +1635,7 @@ function StairPartsCard({
 
 export function SettingsScreen() {
   const settings = useSettingsStore((s) => s.settings)
+  const saveSettings = useSettingsStore((s) => s.saveSettings)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
   const updateCompany = useSettingsStore((s) => s.updateCompany)
   const addCategory = useSettingsStore((s) => s.addCategory)
@@ -1679,7 +1648,6 @@ export function SettingsScreen() {
   const addBidLine = useSettingsStore((s) => s.addBidLine)
   const updateBidLine = useSettingsStore((s) => s.updateBidLine)
   const removeBidLine = useSettingsStore((s) => s.removeBidLine)
-  const resetToDefaults = useSettingsStore((s) => s.resetToDefaults)
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const [tab, setTab] = useState<
@@ -1689,6 +1657,7 @@ export function SettingsScreen() {
       ? 'access'
       : 'company',
   )
+  const [saveMessage, setSaveMessage] = useState('')
 
   useEffect(() => {
     if (requestedTab === 'sync' || requestedTab === 'access') setTab('access')
@@ -1725,6 +1694,11 @@ export function SettingsScreen() {
     reader.readAsDataURL(file)
   }
 
+  const onSaveSettings = () => {
+    saveSettings()
+    setSaveMessage('Settings saved on this device.')
+  }
+
   const tabs: Array<{
     id: typeof tab
     label: string
@@ -1739,30 +1713,26 @@ export function SettingsScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="tag">Configuration</span>
           <h1 className="mt-2 font-display text-3xl font-bold text-cream">
             Settings
           </h1>
           <p className="mt-1 text-sm text-cream/50">
-            Defaults used when starting a new estimate.
+            Defaults for new estimates — saved on this device only (not cloud-synced).
           </p>
         </div>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            if (
-              window.confirm(
-                'Reset all settings to defaults? Existing estimates are not affected.',
-              )
-            ) {
-              resetToDefaults()
-            }
-          }}
-        >
-          Reset to Defaults
-        </Button>
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button onClick={onSaveSettings}>Save Settings</Button>
+          </div>
+          {saveMessage ? (
+            <p className="max-w-xs text-right text-xs text-emerald-300/90">
+              {saveMessage}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5 border-b border-cream/10 pb-3">

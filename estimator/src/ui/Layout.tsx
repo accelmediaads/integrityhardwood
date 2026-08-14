@@ -97,6 +97,7 @@ export function Layout() {
   const canSettings = useAuthStore((s) => s.hasPermission('manageSettings'))
   const canReports = useAuthStore((s) => s.hasPermission('viewReports'))
   const canSchedule = useAuthStore((s) => s.hasPermission('viewSchedule'))
+  const bootSyncDone = useSyncStore((s) => s.bootSyncDone)
   const [authReady, setAuthReady] = useState(() =>
     useAuthStore.persist.hasHydrated(),
   )
@@ -121,6 +122,24 @@ export function Layout() {
     return (
       <div className="flex min-h-full flex-col">
         <LoginScreen />
+      </div>
+    )
+  }
+
+  // Logged-in refresh: wait for the boot sync so cloud jobs win before the
+  // worksheet UI paints (avoids a brief wrong-then-right flash). Settings
+  // stay on this device and are not overwritten by sync.
+  if (!bootSyncDone) {
+    return (
+      <div
+        className="flex min-h-full flex-col items-center justify-center gap-3 bg-dark px-6"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <span className="font-display text-lg font-bold tracking-tight text-cream">
+          Integrity Hardwood
+        </span>
+        <span className="text-sm text-gold">Syncing shop data…</span>
       </div>
     )
   }

@@ -12,6 +12,7 @@ const POLL_INTERVAL_MS = 25_000
 export function useCloudSync(): void {
   const setStatus = useSyncStore((s) => s.setStatus)
   const markSynced = useSyncStore((s) => s.markSynced)
+  const markBootSyncDone = useSyncStore((s) => s.markBootSyncDone)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const initialSyncDone = useRef(false)
   const readyForPush = useRef(false)
@@ -27,20 +28,31 @@ export function useCloudSync(): void {
     }
   }
 
+  // Sync as soon as local stores finish hydrating (every full page load / refresh).
   useEffect(() => {
     initialSyncDone.current = false
     readyForPush.current = false
     let estimatesReady = false
     let settingsReady = false
     let authReady = false
+    let cancelled = false
 
     const runInitialSync = async () => {
       if (initialSyncDone.current) return
       initialSyncDone.current = true
+      setStatus('syncing')
       try {
-        await runSync()
+        // Strict Mode remounts can leave a prior sync in flight — wait it out.
+        while (syncInFlight.current) {
+          await new Promise((r) => setTimeout(r, 40))
+          if (cancelled) return
+        }
+        if (!cancelled) await runSync()
       } finally {
-        readyForPush.current = true
+        if (!cancelled) {
+          readyForPush.current = true
+          markBootSyncDone()
+        }
       }
     }
 
@@ -69,14 +81,16 @@ export function useCloudSync(): void {
     tryInitial()
 
     return () => {
+      cancelled = true
       unsubEstimates()
       unsubSettings()
       unsubAuth()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
-  }, [setStatus, markSynced])
+  }, [setStatus, markSynced, markBootSyncDone])
 
-  // Debounced push when local estimates, settings, or roles change.
+  // Debounced push when local estimates or roles change.
+  // Settings stay on this device and never trigger cloud sync.
   useEffect(() => {
     const schedulePush = () => {
       if (!readyForPush.current || isApplyingRemoteSnapshot()) return
@@ -92,19 +106,18 @@ export function useCloudSync(): void {
     }
 
     const unsubEstimates = useEstimatesStore.subscribe(schedulePush)
-    const unsubSettings = useSettingsStore.subscribe(schedulePush)
     const unsubAuth = useAuthStore.subscribe(schedulePush)
 
     return () => {
       unsubEstimates()
-      unsubSettings()
       unsubAuth()
       if (debounceRef.current) clearTimeout(debounceRef.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
   }, [setStatus, markSynced])
 
-  // Periodic pull + sync when the tab/app becomes visible or comes online.
+  // Periodic pull + sync when the tab/app becomes visible, comes online, or
+  // is restored from the browser back-forward cache after a refresh-like show.
   useEffect(() => {
     const pullIfReady = () => {
       if (!readyForPush.current || isApplyingRemoteSnapshot()) return
@@ -123,17 +136,23 @@ export function useCloudSync(): void {
     }
     const onFocus = () => pullIfReady()
     const onOnline = () => pullIfReady()
+    const onPageShow = (event: PageTransitionEvent) => {
+      // bfcache restore — treat like a refresh and pull again.
+      if (event.persisted) pullIfReady()
+    }
 
     const intervalId = setInterval(pullIfReady, POLL_INTERVAL_MS)
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', onFocus)
     window.addEventListener('online', onOnline)
+    window.addEventListener('pageshow', onPageShow)
 
     return () => {
       clearInterval(intervalId)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('online', onOnline)
+      window.removeEventListener('pageshow', onPageShow)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
   }, [setStatus, markSynced])

@@ -160,7 +160,7 @@ export function syncPatchInstallLines(
 
 /** Default category seed for Patch Install (settings migration). */
 export function buildPatchInstallCategory(
-  hoursPer1000SqFt = 20,
+  hoursPer1000SqFt = 32,
 ): CategoryDefault {
   return {
     id: PATCH_INSTALL_CATEGORY_ID,
@@ -182,7 +182,7 @@ export function buildPatchInstallCategory(
 /** Ensures Settings includes the Patch Install category. */
 export function ensurePatchInstallCategory(
   categories: CategoryDefault[],
-  hoursPer1000SqFt = 20,
+  hoursPer1000SqFt = 32,
 ): CategoryDefault[] {
   const normalized = categories.map((c) => ({
     ...c,

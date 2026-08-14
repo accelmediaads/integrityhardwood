@@ -72,7 +72,8 @@ function stamp(value: number | undefined, fallback: number): number {
 
 /**
  * Merge local + remote shop snapshots. Estimates merge field-wise (LWW).
- * Settings and roles each win as a whole blob by their updated timestamps.
+ * Settings always stay on the local device — sync never overwrites them.
+ * Roles still win as a whole blob by updated timestamp.
  */
 export function mergeSnapshots(
   local: CloudSnapshot | null,
@@ -87,11 +88,6 @@ export function mergeSnapshots(
     local.deletedEstimates,
     remote.deletedEstimates,
   )
-
-  const localSettingsAt = stamp(local.settingsUpdatedAt, local.savedAt)
-  const remoteSettingsAt = stamp(remote.settingsUpdatedAt, remote.savedAt)
-  const settingsSource =
-    localSettingsAt >= remoteSettingsAt ? local : remote
 
   const localRolesAt = stamp(local.rolesUpdatedAt, 0)
   const remoteRolesAt = stamp(remote.rolesUpdatedAt, 0)
@@ -109,11 +105,9 @@ export function mergeSnapshots(
     savedAt: Date.now(),
     estimates: merged.estimates,
     deletedEstimates: merged.deletedEstimates,
-    settings: settingsSource.settings,
-    settingsUpdatedAt: stamp(
-      settingsSource.settingsUpdatedAt,
-      settingsSource.savedAt,
-    ),
+    // Settings are device-local; keep whatever this device already has.
+    settings: local.settings,
+    settingsUpdatedAt: stamp(local.settingsUpdatedAt, local.savedAt),
     roles: rolesSource.roles ?? local.roles ?? remote.roles,
     rolesUpdatedAt: stamp(
       rolesSource.rolesUpdatedAt,

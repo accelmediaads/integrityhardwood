@@ -3,90 +3,157 @@ import { STAIR_RISE_CATEGORY_ID } from './defaultCategories'
 
 const ALWAYS = new Set([
   'estimate/office',
+  'Estimate/office',
   'delivery',
+  'Delivery',
   'drive',
+  'Drive',
   'stair rise',
+  'Stair per Rise',
 ])
 
 const INSTALL = new Set([
   ...ALWAYS,
   'sub floor prep',
+  'Sub Floor Prep',
   'unload',
+  'Unload',
   'install',
+  'Flooring Install',
   'load equip.',
+  'Load Equipment',
   'vacuum',
+  'Vacuum',
   'Baseboard R&R',
   'Carpet Demo',
   'pu280',
+  'Pu280',
 ])
 
 const REFINISH = new Set([
   ...ALWAYS,
   'unload',
+  'Unload',
   'load equip.',
+  'Load Equipment',
   'vacuum',
+  'Vacuum',
   'bm rough',
+  'Big Machine Rough Sand',
   'rough edge',
+  'Rough Edge',
   'vac and trowel',
+  'Vacuum and Trowel',
   'fine bm',
+  'Fine Big Machine',
   'fine edge',
+  'Fine Edge',
   'm80',
+  'Multi-disk 80',
   'm100',
+  'Multi-disk 100',
   'm120',
+  'Multi-disk 120',
   'palm',
+  'Palm Sand',
   'scrape',
+  'Scrape Corner',
   'toe kick edge',
+  'Toe-kick Edge',
   'stain/seal',
+  'Stain/Seal',
   'wp',
+  'Water Pop',
   '1st',
+  'Finish 1st Coat',
   '2nd',
+  'Finish 2nd Coat',
   'final',
+  'Finish Final Coat',
+  'Clean w/ Buffer',
+  'Oil 1st Coat',
+  'Oil 2nd Coat',
+  'Hand Scrape',
 ])
 
 const CLEAR_RECOAT = new Set([
   ...ALWAYS,
   'unload',
+  'Unload',
   'load equip.',
+  'Load Equipment',
   'vacuum',
+  'Vacuum',
   'fine bm',
+  'Fine Big Machine',
   'm120',
+  'Multi-disk 120',
   'palm',
+  'Palm Sand',
   'wp',
+  'Water Pop',
   '1st',
+  'Finish 1st Coat',
   '2nd',
+  'Finish 2nd Coat',
   'final',
+  'Finish Final Coat',
+  'Clean w/ Buffer',
 ])
 
 const PATCH = new Set([
   ...ALWAYS,
   'patch install',
+  'Patch Install',
   'fill knot holes',
+  'Fill Knot Holes',
   'swap',
+  'Equipment Swap',
   'fine bm',
+  'Fine Big Machine',
   'stain/seal',
+  'Stain/Seal',
   '1st',
+  'Finish 1st Coat',
   'vacuum',
+  'Vacuum',
 ])
 
 /** Stair surface work — finishes/abrasives sized from run + landing sq ft. */
 const STAIRS = new Set([
   ...ALWAYS,
   'unload',
+  'Unload',
   'load equip.',
+  'Load Equipment',
   'vacuum',
+  'Vacuum',
   'fine bm',
+  'Fine Big Machine',
   'fine edge',
+  'Fine Edge',
   'm80',
+  'Multi-disk 80',
   'm100',
+  'Multi-disk 100',
   'm120',
+  'Multi-disk 120',
   'palm',
+  'Palm Sand',
   'scrape',
+  'Scrape Corner',
   'stain/seal',
+  'Stain/Seal',
   'wp',
+  'Water Pop',
   '1st',
+  'Finish 1st Coat',
   '2nd',
+  'Finish 2nd Coat',
   'final',
+  'Finish Final Coat',
 ])
+
 
 /** How a worksheet category allocates onto measured areas. */
 export type WorksheetLaborKind =
@@ -217,9 +284,19 @@ function categoryIdsForNames(
   categories: CategoryDefault[],
   names: Set<string>,
 ): string[] {
-  const wanted = new Set([...names].map((n) => n.toLowerCase()))
+  const wanted = [...names].map((n) => n.toLowerCase())
   return categories
-    .filter((c) => wanted.has(c.name.toLowerCase()))
+    .filter((c) => {
+      const cn = c.name.toLowerCase()
+      return wanted.some(
+        (w) =>
+          cn === w ||
+          cn.startsWith(`${w} (`) ||
+          cn.startsWith(`${w}(`) ||
+          // grit / detail suffixes after the base label
+          cn.startsWith(`${w} `),
+      )
+    })
     .map((c) => c.id)
 }
 
@@ -373,7 +450,10 @@ export function ensureStairRiseInProfiles(
   const stairId =
     categories.find((c) => c.id === STAIR_RISE_CATEGORY_ID)?.id ??
     categories.find((c) => c.autoStairHours)?.id ??
-    categories.find((c) => c.name.toLowerCase() === 'stair rise')?.id
+    categories.find((c) => {
+      const n = c.name.toLowerCase()
+      return n === 'stair rise' || n === 'stair per rise'
+    })?.id
   if (!stairId) return profiles
   return profiles.map((p) =>
     p.categoryIds.includes(stairId)

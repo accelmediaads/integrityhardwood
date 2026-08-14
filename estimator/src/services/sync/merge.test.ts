@@ -45,7 +45,7 @@ describe('mergeEstimates', () => {
 })
 
 describe('mergeSnapshots', () => {
-  it('merges jobs and picks newer settings and roles by timestamp', () => {
+  it('merges jobs but always keeps local settings', () => {
     const local = snap({
       savedAt: 1000,
       settingsUpdatedAt: 1000,
@@ -64,7 +64,7 @@ describe('mergeSnapshots', () => {
     })
     const merged = mergeSnapshots(local, remote)
     expect(merged?.estimates.map((e) => e.id).sort()).toEqual(['a', 'b'])
-    expect(merged?.settings.company.name).toBe('Remote Co')
+    expect(merged?.settings.company.name).toBe('Local Co')
     expect(merged?.roles?.[0]?.password).toBe('a')
   })
 })

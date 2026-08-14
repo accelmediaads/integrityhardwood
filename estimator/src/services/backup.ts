@@ -1,6 +1,10 @@
 import type { Estimate } from '../types/estimate'
 import type { LocalSnapshot } from './snapshot'
 import { captureSnapshot, applySnapshot } from './snapshot'
+import {
+  fetchRemoteSnapshotQuiet,
+  pushLocalSnapshotAuthoritative,
+} from './sync/api'
 import { downloadBlob } from './jobFiles'
 import { computeTotals, formatMoney } from './calc'
 import {
@@ -9,6 +13,8 @@ import {
   type ReportDateRange,
 } from './reportPeriod'
 import { formatDate, todayIso } from '../utils/date'
+import { useEstimatesStore } from '../store/useEstimatesStore'
+import type { CloudSnapshot } from './sync/types'
 
 /** Marker so restore can validate the file. */
 export const BACKUP_FORMAT = 'hw-estimator-backup' as const
@@ -159,9 +165,58 @@ export function parseBackupJson(raw: string): HwEstimatorBackup {
   }
 }
 
-/** Overwrites local estimates + settings with the backup (after user confirms). */
-export function restoreFromBackup(backup: HwEstimatorBackup): void {
-  applySnapshot(backup.snapshot)
+/**
+ * Overwrites local estimates + settings with the backup, stamps them as newest,
+ * and pushes to the cloud so the next sync/refresh cannot revert the restore.
+ */
+export async function restoreFromBackup(
+  backup: HwEstimatorBackup,
+): Promise<{ pushedToCloud: boolean }> {
+  const now = Date.now()
+  const restoredIds = new Set(backup.snapshot.estimates.map((e) => e.id))
+  const deletedEstimates: Record<string, number> = {
+    ...(backup.snapshot.deletedEstimates ?? {}),
+  }
+
+  // Tombstone jobs that exist locally (or on cloud) but are not in the backup,
+  // otherwise merge will bring them back on the next sync.
+  for (const estimate of useEstimatesStore.getState().estimates) {
+    if (!restoredIds.has(estimate.id)) deletedEstimates[estimate.id] = now
+  }
+
+  const remote = await fetchRemoteSnapshotQuiet()
+  if (remote?.estimates) {
+    for (const estimate of remote.estimates) {
+      if (!restoredIds.has(estimate.id)) deletedEstimates[estimate.id] = now
+    }
+  }
+
+  const estimates = backup.snapshot.estimates.map((estimate) => ({
+    ...estimate,
+    updatedAt: Math.max(estimate.updatedAt ?? 0, now),
+    syncVersion: (estimate.syncVersion ?? 0) + 1,
+  }))
+
+  const snapshot: CloudSnapshot = {
+    revision: now,
+    savedAt: now,
+    settingsUpdatedAt: now,
+    rolesUpdatedAt: backup.snapshot.roles?.length ? now : undefined,
+    settings: backup.snapshot.settings,
+    roles: backup.snapshot.roles,
+    estimates,
+    deletedEstimates,
+  }
+
+  applySnapshot(snapshot, { asLocalAuthority: true })
+
+  try {
+    await pushLocalSnapshotAuthoritative()
+    return { pushedToCloud: true }
+  } catch {
+    // Local restore still applied; cloud push can retry on the next sync.
+    return { pushedToCloud: false }
+  }
 }
 
 export function listArchiveJobs(

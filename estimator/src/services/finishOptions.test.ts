@@ -36,9 +36,9 @@ function makeEstimate(partial: Partial<Estimate> = {}): Estimate {
     lineItems: [
       {
         id: 'li1',
-        category: 'stain/seal',
+        category: 'Stain/Seal',
         description: '',
-        bidDescription: 'stain/seal',
+        bidDescription: 'Stain/Seal',
         hours: 2.5,
         hoursPer1000SqFt: 0,
         autoHours: false,
@@ -51,9 +51,9 @@ function makeEstimate(partial: Partial<Estimate> = {}): Estimate {
       },
       {
         id: 'li2',
-        category: '1st',
+        category: 'Finish 1st Coat',
         description: '',
-        bidDescription: '1st',
+        bidDescription: 'Finish 1st Coat',
         hours: 2,
         hoursPer1000SqFt: 0,
         autoHours: false,
@@ -66,9 +66,9 @@ function makeEstimate(partial: Partial<Estimate> = {}): Estimate {
       },
       {
         id: 'li3',
-        category: '2nd',
+        category: 'Finish 2nd Coat',
         description: '',
-        bidDescription: '2nd',
+        bidDescription: 'Finish 2nd Coat',
         hours: 4,
         hoursPer1000SqFt: 0,
         autoHours: false,
@@ -81,9 +81,9 @@ function makeEstimate(partial: Partial<Estimate> = {}): Estimate {
       },
       {
         id: 'li4',
-        category: 'final',
+        category: 'Finish Final Coat',
         description: '',
-        bidDescription: 'final',
+        bidDescription: 'Finish Final Coat',
         hours: 0,
         hoursPer1000SqFt: 0,
         autoHours: false,
@@ -96,9 +96,9 @@ function makeEstimate(partial: Partial<Estimate> = {}): Estimate {
       },
       {
         id: 'li5',
-        category: 'bm rough',
+        category: 'Big Machine Rough Sand',
         description: '',
-        bidDescription: 'bm rough',
+        bidDescription: 'Big Machine Rough Sand',
         hours: 1.5,
         hoursPer1000SqFt: 0,
         autoHours: false,
@@ -229,10 +229,10 @@ describe('finishOptions', () => {
 
     const cats = result!.lineItems.map((li) => li.category.toLowerCase())
     expect(cats).toContain('stain/seal')
-    expect(cats).toContain('1st')
-    expect(cats).toContain('2nd')
-    expect(cats).toContain('final')
-    expect(cats).toContain('bm rough')
+    expect(cats).toContain('finish 1st coat')
+    expect(cats).toContain('finish 2nd coat')
+    expect(cats).toContain('finish final coat')
+    expect(cats).toContain('big machine rough sand')
   })
 
   it('acceptFinish oil system drops poly coat lines and oil-based sealer', () => {
@@ -267,12 +267,17 @@ describe('finishOptions', () => {
     )
     const cats = result!.lineItems.map((li) => li.category.toLowerCase())
     expect(cats).toContain('stain/seal')
-    expect(cats).not.toContain('1st')
-    expect(cats).not.toContain('2nd')
-    expect(cats).not.toContain('final')
-    expect(cats).toContain('bm rough')
+    expect(cats).not.toContain('finish 1st coat')
+    expect(cats).not.toContain('finish 2nd coat')
+    expect(cats).not.toContain('finish final coat')
+    expect(cats).toContain('big machine rough sand')
     expect(result!.omittedCategoryKeys).toEqual(
-      expect.arrayContaining(['1st', '2nd', 'final', 'wp']),
+      expect.arrayContaining([
+        'finish 1st coat',
+        'finish 2nd coat',
+        'finish final coat',
+        'water pop',
+      ]),
     )
   })
 

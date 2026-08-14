@@ -9,7 +9,10 @@ import type {
   Settings,
 } from '../types/settings'
 import { buildDefaultSettings } from '../data/defaultSettings'
-import { buildDefaultFinishSystemBundles } from '../data/defaultFinishSystems'
+import {
+  buildDefaultFinishSystemBundles,
+  upgradeFinishSystemBundleNames,
+} from '../data/defaultFinishSystems'
 import {
   buildDefaultJobTypeProfiles,
   ensureStairsJobType,
@@ -35,7 +38,11 @@ import {
 import { createId } from '../utils/id'
 import { normalizeBidLineTemplates } from '../services/bidLines'
 import { normalizeAcceptanceDefaults } from '../services/acceptanceForm'
-import { ensureStairRiseCategory } from '../data/defaultCategories'
+import {
+  ensureStairRiseCategory,
+  hasAbbreviatedCategories,
+  upgradeAbbreviatedCategories,
+} from '../data/defaultCategories'
 import { ensurePatchInstallCategory } from '../services/patchInstall'
 import { normalizeLumberMaterial } from '../services/lumber'
 
@@ -43,6 +50,8 @@ interface SettingsState {
   settings: Settings
   /** Wall-clock when settings were last changed locally (or applied from sync). */
   settingsUpdatedAt: number
+  /** Confirm/persist settings on this device only (settings do not cloud-sync). */
+  saveSettings: () => void
   updateSettings: (patch: Partial<Settings>) => void
   updateCompany: (patch: Partial<CompanyProfile>) => void
   addCategory: () => void
@@ -66,11 +75,66 @@ function touchSettings(settings: Settings): Pick<SettingsState, 'settings' | 'se
   return { settings, settingsUpdatedAt: Date.now() }
 }
 
+/**
+ * Re-apply shop label upgrades after hydrate/sync. Returns whether categories
+ * (or finish bundle names) actually changed so callers can bump the LWW stamp.
+ */
+export function normalizePersistedSettings(settings: Settings): {
+  settings: Settings
+  changed: boolean
+} {
+  const categoriesBefore = settings.categories ?? []
+  const needsCategoryUpgrade = hasAbbreviatedCategories(categoriesBefore)
+  const categories = ensurePatchInstallCategory(
+    ensureStairRiseCategory(
+      upgradeAbbreviatedCategories(categoriesBefore),
+      settings.hoursPerStair ?? 0.5,
+    ),
+  )
+  const bundlesBefore = settings.finishSystemBundles ?? []
+  const bundles = bundlesBefore.length
+    ? upgradeFinishSystemBundleNames(bundlesBefore)
+    : bundlesBefore
+  const bundlesChanged =
+    bundles.length !== bundlesBefore.length ||
+    bundles.some((b, i) =>
+      b.categoryNames.some(
+        (n, j) => n !== bundlesBefore[i]?.categoryNames[j],
+      ),
+    )
+  const categoriesChanged =
+    needsCategoryUpgrade ||
+    categories.length !== categoriesBefore.length ||
+    categories.some((c, i) => {
+      const prev = categoriesBefore[i]
+      return (
+        !prev ||
+        c.name !== prev.name ||
+        c.defaultHours !== prev.defaultHours ||
+        c.hoursPer1000SqFt !== prev.hoursPer1000SqFt ||
+        c.autoHours !== prev.autoHours
+      )
+    })
+  if (!categoriesChanged && !bundlesChanged) {
+    return { settings, changed: false }
+  }
+  return {
+    settings: {
+      ...settings,
+      categories,
+      finishSystemBundles: bundles,
+    },
+    changed: true,
+  }
+}
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       settings: buildDefaultSettings(),
       settingsUpdatedAt: Date.now(),
+      saveSettings: () =>
+        set((state) => touchSettings({ ...state.settings })),
       updateSettings: (patch) =>
         set((state) => touchSettings({ ...state.settings, ...patch })),
       updateCompany: (patch) =>
@@ -229,7 +293,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'hw-estimator-settings',
-      version: 38,
+      version: 42,
       migrate: (persisted) => {
         const state = persisted as SettingsState
         if (state?.settings) {
@@ -237,6 +301,24 @@ export const useSettingsStore = create<SettingsState>()(
           if (state.settingsUpdatedAt == null) {
             state.settingsUpdatedAt = Date.now()
           }
+          const abbreviatedBefore = hasAbbreviatedCategories(
+            state.settings.categories ?? [],
+          )
+          const companyBefore = state.settings.company ?? defaults.company
+          const companyFilled = {
+            ...defaults.company,
+            ...Object.fromEntries(
+              Object.entries(companyBefore).map(([key, value]) => [
+                key,
+                typeof value === 'string' && value.trim()
+                  ? value.trim()
+                  : defaults.company[key as keyof typeof defaults.company],
+              ]),
+            ),
+          } as typeof defaults.company
+          const companyChanged = (
+            Object.keys(defaults.company) as Array<keyof typeof defaults.company>
+          ).some((key) => (companyBefore[key] ?? '').trim() !== companyFilled[key])
 
           // Seed defaults (LOBA + Pallmann + sanding + Rustic) keyed by id, used
           // to backfill pricing/coverage/unit onto catalog rows the user hasn't
@@ -387,20 +469,23 @@ export const useSettingsStore = create<SettingsState>()(
 
           state.settings = {
             ...state.settings,
+            company: companyFilled,
             categories: ensurePatchInstallCategory(
               ensureStairRiseCategory(
-                (state.settings.categories ?? defaults.categories).map((c) => ({
-                  ...c,
-                  // A saved rate of 0 was never chargeable — treat as "use default".
-                  hourlyRate: c.hourlyRate || null,
-                  materialsPerSqFt: c.materialsPerSqFt ?? 0,
-                  autoMaterials: c.autoMaterials ?? true,
-                  hoursPer1000SqFt: c.hoursPer1000SqFt ?? 0,
-                  autoHours: c.autoHours ?? false,
-                  hoursPerStair: c.hoursPerStair ?? 0,
-                  autoStairHours: c.autoStairHours ?? false,
-                  description: c.description ?? '',
-                })),
+                upgradeAbbreviatedCategories(
+                  (state.settings.categories ?? defaults.categories).map((c) => ({
+                    ...c,
+                    // A saved rate of 0 was never chargeable — treat as "use default".
+                    hourlyRate: c.hourlyRate || null,
+                    materialsPerSqFt: c.materialsPerSqFt ?? 0,
+                    autoMaterials: c.autoMaterials ?? true,
+                    hoursPer1000SqFt: c.hoursPer1000SqFt ?? 0,
+                    autoHours: c.autoHours ?? false,
+                    hoursPerStair: c.hoursPerStair ?? 0,
+                    autoStairHours: c.autoStairHours ?? false,
+                    description: c.description ?? '',
+                  })),
+                ),
                 state.settings.hoursPerStair ?? defaults.hoursPerStair,
               ),
             ),
@@ -419,7 +504,9 @@ export const useSettingsStore = create<SettingsState>()(
               const rawJobTypes = state.settings.jobTypes ?? defaults.jobTypes
               const categories = ensurePatchInstallCategory(
                 ensureStairRiseCategory(
-                  state.settings.categories ?? defaults.categories,
+                  upgradeAbbreviatedCategories(
+                    state.settings.categories ?? defaults.categories,
+                  ),
                   state.settings.hoursPerStair ?? defaults.hoursPerStair,
                 ),
               )
@@ -447,7 +534,9 @@ export const useSettingsStore = create<SettingsState>()(
             materialCatalog: [...existingCatalog, ...seededToAdd],
             finishSystemBundles:
               state.settings.finishSystemBundles?.length
-                ? state.settings.finishSystemBundles
+                ? upgradeFinishSystemBundleNames(
+                    state.settings.finishSystemBundles,
+                  )
                 : buildDefaultFinishSystemBundles(),
             wasteFactor: state.settings.wasteFactor ?? defaults.wasteFactor,
             adhesiveWidthThresholdIn:
@@ -477,8 +566,23 @@ export const useSettingsStore = create<SettingsState>()(
               state.settings.acceptanceDefaults,
             ),
           }
+          // Shop label / company backfill must beat cloud LWW or the next sync reverts it.
+          if (abbreviatedBefore || companyChanged) {
+            state.settingsUpdatedAt = Date.now()
+          }
         }
         return state
+      },
+      onRehydrateStorage: () => (state) => {
+        if (!state?.settings) return
+        const normalized = normalizePersistedSettings(state.settings)
+        if (!normalized.changed) return
+        queueMicrotask(() => {
+          useSettingsStore.setState({
+            settings: normalized.settings,
+            settingsUpdatedAt: Date.now(),
+          })
+        })
       },
     },
   ),

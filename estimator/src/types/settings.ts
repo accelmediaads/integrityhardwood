@@ -1,6 +1,6 @@
 export interface CategoryDefault {
   id: string
-  /** Display name, e.g. "bm rough". */
+  /** Display name, e.g. "Big Machine Rough Sand". */
   name: string
   /** Flat hours used on every job when autoHours is off (e.g. office, drive). */
   defaultHours: number

@@ -7,153 +7,179 @@ import {
   buildBackup,
   listArchiveJobs,
   parseBackupJson,
+  restoreFromBackup,
   stripAttachmentsFromEstimates,
 } from './backup'
 import { monthRange, yearRange } from './reportPeriod'
 
-vi.mock('./sync/api', () => ({
-  captureSnapshot: () => ({
-    revision: 1,
-    savedAt: 1000,
-    estimates: [
+const applySnapshotMock = vi.hoisted(() => vi.fn())
+const pushLocalMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const fetchRemoteQuietMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(null),
+)
+
+const sampleEstimates = [
+  {
+    id: 'a',
+    status: 'done',
+    customer: {
+      name: 'Ada',
+      address: '1 Main',
+      city: 'Portland',
+      state: 'OR',
+      zip: '97201',
+      phone: '',
+      email: '',
+    },
+    dates: {
+      estimateDate: '2026-03-15',
+      startDate: '2026-03-20',
+      completionDate: '2026-03-25',
+    },
+    job: {
+      jobType: 'Refinish',
+      squareFeet: 800,
+      floorType: 'Oak',
+      description: 'Main floor',
+      notes: 'Site note',
+    },
+    lineItems: [],
+    areas: [],
+    areaHourlyRate: 75,
+    areaRates: {
+      hoursPer100SqFt: 3,
+      hoursPerStair: 0.25,
+      hoursPerLanding: 0.5,
+    },
+    materials: [],
+    stairParts: {
+      treadMaterialId: '',
+      riserMaterialId: '',
+      bullnoseMaterialId: '',
+    },
+    floorOptions: [],
+    jobAspects: [],
+    jobAspectGroups: [],
+    wasteFactor: 10,
+    weaves: 0,
+    hoursPerWeave: 2.5,
+    complexity: 0,
+    taxRate: 0,
+    markupRate: 0,
+    minimumCharge: 0,
+    tripFee: 0,
+    bid: { terms: '', lines: [] },
+    photos: [
       {
-        id: 'a',
-        status: 'done',
-        customer: {
-          name: 'Ada',
-          address: '1 Main',
-          city: 'Portland',
-          state: 'OR',
-          zip: '97201',
-          phone: '',
-          email: '',
-        },
-        dates: {
-          estimateDate: '2026-03-15',
-          startDate: '2026-03-20',
-          completionDate: '2026-03-25',
-        },
-        job: {
-          jobType: 'Refinish',
-          squareFeet: 800,
-          floorType: 'Oak',
-          description: 'Main floor',
-          notes: 'Site note',
-        },
-        lineItems: [],
-        areas: [],
-        areaHourlyRate: 75,
-        areaRates: {
-          hoursPer100SqFt: 3,
-          hoursPerStair: 0.25,
-          hoursPerLanding: 0.5,
-        },
-        materials: [],
-        stairParts: {
-          treadMaterialId: '',
-          riserMaterialId: '',
-          bullnoseMaterialId: '',
-        },
-        floorOptions: [],
-        jobAspects: [],
-        jobAspectGroups: [],
-        wasteFactor: 10,
-        weaves: 0,
-        hoursPerWeave: 2.5,
-        complexity: 0,
-        taxRate: 0,
-        markupRate: 0,
-        minimumCharge: 0,
-        tripFee: 0,
-        bid: { terms: '', lines: [] },
-        photos: [
-          {
-            id: 'p1',
-            name: 'shot.jpg',
-            dataUrl: 'data:image/jpeg;base64,AAAA',
-            addedAt: 1,
-          },
-        ],
-        files: [
-          {
-            id: 'f1',
-            name: 'bid.pdf',
-            mimeType: 'application/pdf',
-            dataUrl: 'data:application/pdf;base64,BBBB',
-            kind: 'bid',
-            addedAt: 1,
-          },
-        ],
-        futureNotes: 'Call in 3 years',
-        createdAt: 1,
-        updatedAt: 1,
-        syncVersion: 1,
-      } satisfies Estimate,
-      {
-        id: 'b',
-        status: 'draft',
-        customer: {
-          name: 'Bob',
-          address: '',
-          city: '',
-          state: '',
-          zip: '',
-          phone: '',
-          email: '',
-        },
-        dates: {
-          estimateDate: '2025-11-01',
-          startDate: '',
-          completionDate: '',
-        },
-        job: {
-          jobType: 'Install',
-          squareFeet: 0,
-          floorType: '',
-          description: '',
-          notes: '',
-        },
-        lineItems: [],
-        areas: [],
-        areaHourlyRate: 75,
-        areaRates: {
-          hoursPer100SqFt: 3,
-          hoursPerStair: 0.25,
-          hoursPerLanding: 0.5,
-        },
-        materials: [],
-        stairParts: {
-          treadMaterialId: '',
-          riserMaterialId: '',
-          bullnoseMaterialId: '',
-        },
-        floorOptions: [],
-        jobAspects: [],
-        jobAspectGroups: [],
-        wasteFactor: 10,
-        weaves: 0,
-        hoursPerWeave: 2.5,
-        complexity: 0,
-        taxRate: 0,
-        markupRate: 0,
-        minimumCharge: 0,
-        tripFee: 0,
-        bid: { terms: '', lines: [] },
-        photos: [],
-        files: [],
-        createdAt: 1,
-        updatedAt: 1,
-        syncVersion: 1,
-      } satisfies Estimate,
+        id: 'p1',
+        name: 'before.jpg',
+        mimeType: 'image/jpeg',
+        dataUrl: 'data:image/jpeg;base64,aaa',
+        addedAt: 1,
+      },
     ],
-    settings: { company: { name: 'Test Co' } } as Settings,
-  }),
-  applySnapshot: vi.fn(),
+    files: [
+      {
+        id: 'f1',
+        name: 'plan.pdf',
+        mimeType: 'application/pdf',
+        dataUrl: 'data:application/pdf;base64,bbb',
+        addedAt: 1,
+      },
+    ],
+    futureNotes: 'Call in 3 years',
+    createdAt: 1,
+    updatedAt: 1,
+    syncVersion: 1,
+  },
+  {
+    id: 'b',
+    status: 'draft',
+    customer: {
+      name: 'Bob',
+      address: '',
+      city: '',
+      state: '',
+      zip: '',
+      phone: '',
+      email: '',
+    },
+    dates: {
+      estimateDate: '2025-11-01',
+      startDate: '',
+      completionDate: '',
+    },
+    job: {
+      jobType: 'Install',
+      squareFeet: 0,
+      floorType: '',
+      description: '',
+      notes: '',
+    },
+    lineItems: [],
+    areas: [],
+    areaHourlyRate: 75,
+    areaRates: {
+      hoursPer100SqFt: 3,
+      hoursPerStair: 0.25,
+      hoursPerLanding: 0.5,
+    },
+    materials: [],
+    stairParts: {
+      treadMaterialId: '',
+      riserMaterialId: '',
+      bullnoseMaterialId: '',
+    },
+    floorOptions: [],
+    jobAspects: [],
+    jobAspectGroups: [],
+    wasteFactor: 10,
+    weaves: 0,
+    hoursPerWeave: 2.5,
+    complexity: 0,
+    taxRate: 0,
+    markupRate: 0,
+    minimumCharge: 0,
+    tripFee: 0,
+    bid: { terms: '', lines: [] },
+    photos: [],
+    files: [],
+    createdAt: 1,
+    updatedAt: 1,
+    syncVersion: 1,
+  },
+] as Estimate[]
+
+const sampleSnapshot = {
+  revision: 1,
+  savedAt: 1000,
+  estimates: sampleEstimates,
+  settings: { company: { name: 'Test Co' } } as Settings,
+}
+
+vi.mock('../store/useEstimatesStore', () => ({
+  useEstimatesStore: {
+    getState: () => ({ estimates: [], deletedEstimates: {} }),
+  },
+}))
+
+vi.mock('./sync/api', () => ({
+  fetchRemoteSnapshotQuiet: fetchRemoteQuietMock,
+  pushLocalSnapshotAuthoritative: pushLocalMock,
+  captureSnapshot: () => sampleSnapshot,
+  applySnapshot: applySnapshotMock,
+}))
+
+vi.mock('./snapshot', () => ({
+  captureSnapshot: () => sampleSnapshot,
+  applySnapshot: applySnapshotMock,
 }))
 
 describe('backup', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    pushLocalMock.mockResolvedValue(undefined)
+    fetchRemoteQuietMock.mockResolvedValue(null)
   })
 
   it('builds a tagged backup snapshot', () => {
@@ -189,6 +215,28 @@ describe('backup', () => {
 
   it('rejects unknown files', () => {
     expect(() => parseBackupJson('{"foo":1}')).toThrow(/HW Estimator/)
+  })
+
+  it('restores backup settings as a fresh local change', async () => {
+    const backup = buildBackup()
+    const exportedAt = 1234
+    backup.snapshot.savedAt = exportedAt
+    backup.snapshot.settingsUpdatedAt = exportedAt
+
+    const beforeRestore = Date.now()
+    const result = await restoreFromBackup(backup)
+
+    expect(result.pushedToCloud).toBe(true)
+    expect(applySnapshotMock).toHaveBeenCalledOnce()
+    const restored = applySnapshotMock.mock.calls[0][0]
+    const opts = applySnapshotMock.mock.calls[0][1]
+    expect(opts).toEqual({ asLocalAuthority: true })
+    expect(restored.settings).toBe(backup.snapshot.settings)
+    expect(restored.savedAt).toBeGreaterThanOrEqual(beforeRestore)
+    expect(restored.revision).toBe(restored.savedAt)
+    expect(restored.settingsUpdatedAt).toBe(restored.savedAt)
+    expect(restored.settingsUpdatedAt).toBeGreaterThan(exportedAt)
+    expect(pushLocalMock).toHaveBeenCalledOnce()
   })
 
   it('lists archive jobs for month and year filters', () => {

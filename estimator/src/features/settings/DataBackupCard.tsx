@@ -42,11 +42,16 @@ export function DataBackupCard() {
         ? ' This is a lite backup (attachments may be empty).'
         : ''
       const ok = window.confirm(
-        `Restore ${count} job(s) and settings from this backup?\n\nThis replaces all jobs and settings on this device.${liteNote}`,
+        `Restore ${count} job(s) and settings from this backup?\n\nThis replaces all jobs and settings on this device and updates the cloud shop copy.${liteNote}`,
       )
       if (!ok) return
-      restoreFromBackup(backup)
-      setMessage(`Restored ${count} job(s) and settings from backup.`)
+      setMessage('Restoring and syncing to cloud…')
+      const result = await restoreFromBackup(backup)
+      setMessage(
+        result.pushedToCloud
+          ? `Restored ${count} job(s) and settings. Cloud copy updated — refresh will keep this restore.`
+          : `Restored ${count} job(s) and settings on this device. Cloud push failed — stay online and use Sync, or restore again.`,
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not restore backup.')
     } finally {

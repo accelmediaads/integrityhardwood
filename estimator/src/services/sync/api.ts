@@ -1,6 +1,9 @@
 import { useAuthStore } from '../../store/useAuthStore'
 import { useEstimatesStore } from '../../store/useEstimatesStore'
-import { useSettingsStore } from '../../store/useSettingsStore'
+import {
+  normalizePersistedSettings,
+  useSettingsStore,
+} from '../../store/useSettingsStore'
 import { useSyncStore } from '../../store/useSyncStore'
 import { mergeEstimates, mergeSnapshots } from './merge'
 import type { CloudSnapshot } from './types'
@@ -46,17 +49,40 @@ export function captureSnapshot(): CloudSnapshot {
   }
 }
 
-export function applySnapshot(snapshot: CloudSnapshot): void {
-  applyingRemote = true
+export function applySnapshot(
+  snapshot: CloudSnapshot,
+  opts?: {
+    /**
+     * Treat this apply as a local authority write (backup restore). Applies
+     * settings + roles and does not suppress the post-apply sync push path.
+     */
+    asLocalAuthority?: boolean
+    /**
+     * Sync path: only estimates / tombstones. Settings stay on this device.
+     * Default true unless `asLocalAuthority` (backup restore) is set.
+     */
+    estimatesOnly?: boolean
+  },
+): void {
+  const asLocalAuthority = Boolean(opts?.asLocalAuthority)
+  const estimatesOnly =
+    opts?.estimatesOnly ?? !asLocalAuthority
+  if (!asLocalAuthority) applyingRemote = true
   try {
     useEstimatesStore.setState({
       estimates: snapshot.estimates,
       deletedEstimates: snapshot.deletedEstimates ?? {},
     })
+    if (estimatesOnly) return
+
+    const normalized = normalizePersistedSettings(snapshot.settings)
     useSettingsStore.setState({
-      settings: snapshot.settings,
-      settingsUpdatedAt:
-        snapshot.settingsUpdatedAt ?? snapshot.savedAt ?? Date.now(),
+      settings: normalized.settings,
+      settingsUpdatedAt: asLocalAuthority
+        ? Date.now()
+        : normalized.changed
+          ? Date.now()
+          : (snapshot.settingsUpdatedAt ?? snapshot.savedAt ?? Date.now()),
     })
     if (snapshot.roles?.length) {
       const { activeRoleId } = useAuthStore.getState()
@@ -66,12 +92,14 @@ export function applySnapshot(snapshot: CloudSnapshot): void {
           : null
       useAuthStore.setState({
         roles: snapshot.roles,
-        rolesUpdatedAt: snapshot.rolesUpdatedAt ?? snapshot.savedAt ?? 0,
+        rolesUpdatedAt: asLocalAuthority
+          ? Date.now()
+          : (snapshot.rolesUpdatedAt ?? snapshot.savedAt ?? 0),
         activeRoleId: nextActive,
       })
     }
   } finally {
-    applyingRemote = false
+    if (!asLocalAuthority) applyingRemote = false
   }
 }
 
@@ -84,6 +112,15 @@ async function fetchRemote(): Promise<CloudSnapshot | null> {
   return data
 }
 
+/** Best-effort cloud read for restore tombstones; null when offline / unavailable. */
+export async function fetchRemoteSnapshotQuiet(): Promise<CloudSnapshot | null> {
+  try {
+    return await fetchRemote()
+  } catch {
+    return null
+  }
+}
+
 async function uploadSnapshot(snapshot: CloudSnapshot): Promise<void> {
   const res = await fetch(resolveSyncUrl(), {
     method: 'PUT',
@@ -93,6 +130,14 @@ async function uploadSnapshot(snapshot: CloudSnapshot): Promise<void> {
   if (!res.ok) {
     throw new Error(`Sync failed (${res.status}).`)
   }
+}
+
+/**
+ * Upload the current local snapshot to the cloud without merging remote first.
+ * Used after backup restore so the restored shop becomes the cloud source of truth.
+ */
+export async function pushLocalSnapshotAuthoritative(): Promise<void> {
+  await uploadSnapshot(captureSnapshot())
 }
 
 export async function syncNow(): Promise<void> {
@@ -110,10 +155,6 @@ export async function syncNow(): Promise<void> {
     fresh.deletedEstimates,
     merged.deletedEstimates,
   )
-  const freshSettingsAt = fresh.settingsUpdatedAt ?? fresh.savedAt
-  const mergedSettingsAt = merged.settingsUpdatedAt ?? merged.savedAt
-  const settingsSource =
-    freshSettingsAt >= mergedSettingsAt ? fresh : merged
   const freshRolesAt = fresh.rolesUpdatedAt ?? 0
   const mergedRolesAt = merged.rolesUpdatedAt ?? 0
   const rolesSource =
@@ -123,14 +164,19 @@ export async function syncNow(): Promise<void> {
     ...merged,
     estimates: remixed.estimates,
     deletedEstimates: remixed.deletedEstimates,
-    settings: settingsSource.settings,
-    settingsUpdatedAt: settingsSource.settingsUpdatedAt ?? settingsSource.savedAt,
+    // Settings are device-local: never apply remote, and don't overwrite the
+    // cloud copy with this device's settings either.
+    settings: remote?.settings ?? fresh.settings,
+    settingsUpdatedAt:
+      remote?.settingsUpdatedAt ??
+      fresh.settingsUpdatedAt ??
+      fresh.savedAt,
     roles: rolesSource.roles ?? merged.roles,
     rolesUpdatedAt: rolesSource.rolesUpdatedAt ?? merged.rolesUpdatedAt,
     savedAt: Date.now(),
   }
 
-  applySnapshot(merged)
+  applySnapshot(merged, { estimatesOnly: true })
   await uploadSnapshot(merged)
 }
 

@@ -26,7 +26,8 @@ export function LoginScreen() {
 
     setLoading(true)
     try {
-      // Pull jobs/settings/roles from the server before leaving the login screen
+      // Pull jobs/roles from the server before leaving the login screen
+      // (settings stay on this device and are not overwritten by sync).
       // so Home already has the full estimate list.
       await syncNowWithStatus()
       const ok = login(password)
