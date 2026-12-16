@@ -12,6 +12,56 @@
   to = "/services/hardwood-installation/"
   status = 301
 
+[[redirects]]
+  from = "/our-guarantee"
+  to = "/about/"
+  status = 301
+
+[[redirects]]
+  from = "/our-guarantee/"
+  to = "/about/"
+  status = 301
+
+[[redirects]]
+  from = "/integrity-hardwoodcom/finishoptions"
+  to = "/services/finish-options/"
+  status = 301
+
+[[redirects]]
+  from = "/integrity-hardwoodcom/finishoptions/"
+  to = "/services/finish-options/"
+  status = 301
+
+[[redirects]]
+  from = "/integrity-hardwoodcom/contactustoday"
+  to = "/contact/"
+  status = 301
+
+[[redirects]]
+  from = "/integrity-hardwoodcom/contactustoday/"
+  to = "/contact/"
+  status = 301
+
+[[redirects]]
+  from = "/new-page-1"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/new-page-1/"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/blog/2012/*"
+  to = "/blog/"
+  status = 301
+
+[[redirects]]
+  from = "/blog/2014/*"
+  to = "/blog/"
+  status = 301
+
 [[headers]]
   for = "/*"
   [headers.values]

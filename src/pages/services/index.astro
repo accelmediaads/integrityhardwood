@@ -64,6 +64,7 @@ const services = [
           </div>
         ))}
       </div>
+      <p class="services-more reveal">Not sure whether your floor needs a full refinish or just a <a href="/services/clean-and-recoat/">clean and re-coat</a>? We will tell you honestly at your free estimate. You can also <a href="/gallery/">browse finished floors in our gallery</a>.</p>
     </div>
   </section>
 
@@ -82,4 +83,7 @@ const services = [
 
 <style>
   .services-list { gap: 2.5rem; }
+  .services-more { max-width: 700px; margin: 3rem auto 0; text-align: center; font-weight: 300; line-height: 1.8; color: rgba(245,240,232,0.65); }
+  .services-more a { color: var(--color-gold); font-weight: 500; }
+  .services-more a:hover { text-decoration: underline; }
 </style>

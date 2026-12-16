@@ -53,6 +53,18 @@ rsync -a --exclude='.git' --exclude='node_modules' --exclude='dist' \
 cp "$ENV_BACKUP" "$ESTIMATOR_DIR/.env.local"
 rm -f "$ENV_BACKUP"
 
+# Re-apply our local noindex (the rsync above overwrites index.html and
+# netlify.toml with upstream copies). estimator.integrity-hardwood.com is an
+# internal tool and must not be indexed. Idempotent. Do NOT add a robots.txt
+# Disallow: Google has to be able to fetch the page to see the noindex.
+if ! grep -q 'name="robots"' "$ESTIMATOR_DIR/index.html"; then
+  sed -i '' 's|^\( *\)<title>|\1<meta name="robots" content="noindex, nofollow" />\
+\1<title>|' "$ESTIMATOR_DIR/index.html"
+fi
+if ! grep -q 'X-Robots-Tag' "$ESTIMATOR_DIR/netlify.toml"; then
+  printf '\n[[headers]]\n  for = "/*"\n  [headers.values]\n    X-Robots-Tag = "noindex, nofollow"\n' >> "$ESTIMATOR_DIR/netlify.toml"
+fi
+
 # Remove files that exist locally (tracked, non-local-only) but no longer exist upstream.
 UPSTREAM_FILES=$(cd "$UPSTREAM_CLONE" && find . -type f -not -path './.git/*' | sed 's|^\./||' | sort)
 LOCAL_FILES=$(cd "$ESTIMATOR_DIR" && git ls-files | sort)
