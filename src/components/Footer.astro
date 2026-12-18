@@ -59,6 +59,13 @@ const currentYear = new Date().getFullYear();
         </a>
       </div>
     </div>
+
+    <p class="footer-credit">
+      Media &amp; Marketing by
+      <a href="https://accelmedia.co" target="_blank" rel="noopener">
+        <img src="/brand/accel-media-logo.png" alt="Accel Media" width="88" height="22" loading="lazy" />
+      </a>
+    </p>
   </div>
 </footer>
 
@@ -132,6 +139,21 @@ const currentYear = new Date().getFullYear();
     transition: color var(--transition);
   }
   .footer-social a:hover { color: var(--color-gold); }
+
+  .footer-credit {
+    max-width: none;
+    margin-top: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    color: rgba(245, 240, 232, 0.35);
+  }
+  .footer-credit a { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .footer-credit img { height: 22px; width: auto; opacity: 0.7; transition: opacity var(--transition); }
+  .footer-credit a:hover img { opacity: 1; }
 
   @media (max-width: 768px) {
     .footer-grid {
